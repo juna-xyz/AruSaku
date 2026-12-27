@@ -14,7 +14,7 @@ interface Loaded {
   preview: ReturnType<typeof previewImport>
 }
 
-const covers = (p: Loaded['preview']) => !p.missing && !p.conflicts && p.identical > 0
+const covers = (p: Loaded['preview']) => p.recorded > 0 && !p.missing && !p.conflicts
 
 /** The verdict on the file itself, before any question about restoring it. */
 function Verdict({ preview }: { preview: Loaded['preview'] }) {
@@ -24,9 +24,11 @@ function Verdict({ preview }: { preview: Loaded['preview'] }) {
       <CircleCheck size={18} className="shrink-0 text-primary" aria-hidden />
       <span>
         File utuh dan bisa dipulihkan.{' '}
-        {covers(preview)
-          ? 'Semua data di perangkat ini ada di dalamnya, jadi dicatat sebagai backup terbaru.'
-          : `${behind} data di perangkat ini berbeda atau belum ada di dalamnya.`}
+        {!preview.recorded
+          ? ''
+          : covers(preview)
+            ? 'Semua data di perangkat ini ada di dalamnya, jadi dicatat sebagai backup terbaru.'
+            : `${behind} data di perangkat ini berbeda atau belum ada di dalamnya.`}
       </span>
     </p>
   )

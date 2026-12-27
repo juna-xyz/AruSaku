@@ -2,7 +2,7 @@
   "appId": "com.junaxyz.arusaku",
   "appName": "AruSaku",
   "webDir": "dist-android",
-  "loggingBehavior": "debug",
+  "loggingBehavior": "none",
   "server": {
     "androidScheme": "https",
     "hostname": "localhost",

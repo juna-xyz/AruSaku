@@ -78,6 +78,8 @@ export function previewImport(current: Data, incoming: Data, today = todayISO())
     added,
     identical,
     conflicts,
+    /** Transactions on this device: without any, there is nothing the file could be a backup of. */
+    recorded: current.transactions.length,
     /** Records on this device that the file does not have. */
     missing,
     balance: sum(
