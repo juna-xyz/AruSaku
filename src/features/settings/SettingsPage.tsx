@@ -181,6 +181,12 @@ export default function SettingsPage() {
             ))}
           </select>
         </Field>
+        <Toggle
+          label="Jatah harian"
+          hint="Perkiraan sisa anggaran untuk hari ini, di Beranda"
+          checked={settings.dailyBudget}
+          onChange={(dailyBudget) => saveSettings({ dailyBudget })}
+        />
       </section>
 
       <Install />

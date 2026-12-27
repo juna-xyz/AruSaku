@@ -30,6 +30,7 @@ const PAGES: Record<string, [title: string, page: React.ComponentType]> = {
   '/anggaran': ['Anggaran', lazy(() => import('../features/budgets/BudgetsPage'))],
   '/target': ['Target tabungan', lazy(() => import('../features/goals/GoalsPage'))],
   '/berulang': ['Transaksi berulang', lazy(() => import('../features/transactions/RecurringPage'))],
+  '/favorit': ['Favorit', lazy(() => import('../features/transactions/TemplatesPage'))],
   '/sampah': ['Sampah', lazy(() => import('../features/transactions/TrashPage'))],
   '/backup': ['Backup', lazy(() => import('../features/backup/BackupPage'))],
   '/pengaturan': ['Pengaturan', lazy(() => import('../features/settings/SettingsPage'))],

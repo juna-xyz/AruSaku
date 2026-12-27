@@ -1,8 +1,9 @@
-import { ArrowRightLeft, Copy, Pencil, Trash2 } from 'lucide-react'
+import { ArrowRightLeft, Copy, Pencil, Star, Trash2 } from 'lucide-react'
+import { navigate } from '../../app/router'
 import { useLookup } from '../../db/hooks'
-import { deleteTransaction, restoreTransaction } from '../../db/ops'
+import { deleteTransaction, restoreTransaction, saveTemplate } from '../../db/ops'
 import { sum } from '../../lib/money'
-import type { Transaction } from '../../domain/types'
+import type { Transaction, TxFields } from '../../domain/types'
 import { formatDate } from '../../lib/date'
 import { Money } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
@@ -10,9 +11,9 @@ import { attempt, toast } from '../../ui/feedback'
 import { Badge } from '../../ui/icons'
 import { actionStore, openTxForm } from './form-store'
 
-function useDescribe() {
+export function useDescribe() {
   const { wallets, categories } = useLookup()
-  return (t: Transaction) => {
+  return (t: TxFields) => {
     const category = categories.get(t.categoryId ?? '')
     const wallet = wallets.get(t.walletId)?.name ?? 'Dompet'
     const to = wallets.get(t.toWalletId ?? '')?.name
@@ -25,7 +26,7 @@ function useDescribe() {
   }
 }
 
-function Amount({ tx }: { tx: Transaction }) {
+export function Amount({ tx }: { tx: TxFields }) {
   if (tx.type === 'transfer') return <Money value={tx.amount} className="text-muted" />
   return (
     <Money
@@ -101,9 +102,15 @@ export function TransactionActions() {
   if (!tx) return null
   const { title, wallet } = describe(tx)
   const close = () => actionStore.set(null)
-  const open = (mode: 'edit' | 'duplicate') => {
+  const open = (mode: 'edit' | 'copy') => {
     close()
     openTxForm({ mode, tx })
+  }
+  const favourite = async () => {
+    close()
+    const name = (tx.note || title).trim().slice(0, 60)
+    if (await attempt(() => saveTemplate({ ...tx, name })))
+      toast('Ditambahkan ke Favorit', { action: { label: 'Lihat', run: () => navigate('/favorit') } })
   }
   const remove = async () => {
     close()
@@ -128,12 +135,15 @@ export function TransactionActions() {
           </div>
         ))}
       </dl>
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-2">
         <button type="button" className="btn btn-primary" onClick={() => open('edit')}>
           <Pencil size={16} aria-hidden /> Ubah
         </button>
-        <button type="button" className="btn" onClick={() => open('duplicate')}>
+        <button type="button" className="btn" onClick={() => open('copy')}>
           <Copy size={16} aria-hidden /> Duplikat
+        </button>
+        <button type="button" className="btn" onClick={favourite}>
+          <Star size={16} aria-hidden /> Favoritkan
         </button>
         <button type="button" className="btn btn-danger" onClick={remove}>
           <Trash2 size={16} aria-hidden /> Hapus

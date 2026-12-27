@@ -11,7 +11,14 @@ import {
 } from '../lib/date'
 import { formatIDR, isAmount, MAX_AMOUNT, parseDigits, sum } from '../lib/money'
 import { averageDaily, byCategory, change, savingsRate, summarize, trend, walletBalances } from './finance'
-import { budgetProgress, dueOccurrences, effectiveBudgets, occurrenceDate, requiredSaving } from './planning'
+import {
+  budgetProgress,
+  dailyAllowance,
+  dueOccurrences,
+  effectiveBudgets,
+  occurrenceDate,
+  requiredSaving,
+} from './planning'
 import type { Recurring, Transaction } from './types'
 import { validateRecord } from './validate'
 
@@ -214,5 +221,22 @@ describe('validation', () => {
     expect(() => validateRecord('transactions', tx({ type: 'transfer', toWalletId: 'a' }))).toThrow()
     expect(() => validateRecord('transactions', tx({ amount: 1.5 }))).toThrow('Nominal')
     expect(() => validateRecord('transactions', tx({ categoryId: undefined }))).toThrow('kategori')
+  })
+})
+
+describe('daily allowance', () => {
+  const at = (spent: number, today: number, date = '2026-02-10') =>
+    dailyAllowance(300_000, spent, today, date, '2026-02-24')
+
+  it('spreads what was left this morning over the days that remain, today included', () => {
+    expect(at(0, 0)).toEqual({ days: 15, perDay: 20_000, left: 20_000 })
+    // Spending today uses up today's share without changing it.
+    expect(at(5_000, 5_000)).toEqual({ days: 15, perDay: 20_000, left: 15_000 })
+    expect(at(26_000, 26_000).left).toBe(-6_000)
+  })
+
+  it('handles the last day of the period and an exhausted budget', () => {
+    expect(at(290_000, 0, '2026-02-24')).toEqual({ days: 1, perDay: 10_000, left: 10_000 })
+    expect(at(350_000, 10_000)).toEqual({ days: 15, perDay: 0, left: -10_000 })
   })
 })

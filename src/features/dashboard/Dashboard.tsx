@@ -6,7 +6,7 @@ import { shouldRemind } from '../../backup/status'
 import { db } from '../../db/db'
 import { useAll, useBalances, useLookup, useFlows, useSettings } from '../../db/hooks'
 import { byCategory, change, summarize, trend } from '../../domain/finance'
-import { budgetProgress, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
+import { budgetProgress, dailyAllowance, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
 import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
 import { formatIDR, sum } from '../../lib/money'
@@ -65,10 +65,14 @@ export default function Dashboard() {
   const limits = effectiveBudgets(budgets, period.key)
   const overall = limits.get(OVERALL)
   const budgetLimit = overall ?? sum(limits.values())
-  const budgetSpent = overall
-    ? totals.expense
-    : sum(inPeriod.filter((t) => t.type === 'expense' && limits.has(t.categoryId!)).map((t) => t.amount))
+  const budgeted = inPeriod.filter((t) => t.type === 'expense' && (overall || limits.has(t.categoryId!)))
+  const budgetSpent = sum(budgeted.map((t) => t.amount))
   const budget = budgetProgress(budgetSpent, budgetLimit, settings.warnAt)
+  const spentToday = sum(budgeted.filter((t) => t.date === today).map((t) => t.amount))
+  const daily =
+    settings.dailyBudget && offset === 0
+      ? dailyAllowance(budgetLimit, budgetSpent, spentToday, today, period.end)
+      : null
 
   const segments = byCategory(inPeriod).map((c) => ({
     key: c.categoryId,
@@ -211,6 +215,14 @@ export default function Dashboard() {
                   label="Anggaran terpakai"
                   tone={budget.status === 'over' ? 'danger' : budget.status === 'ok' ? 'primary' : 'amber'}
                 />
+                {daily && daily.perDay > 0 && (
+                  <p className="mt-1 text-sm text-muted">
+                    Jatah hari ini <Money value={daily.perDay} />
+                    {daily.left >= 0 ? ', tersisa ' : ', terlewati '}
+                    <Money value={Math.abs(daily.left)} className={daily.left < 0 ? 'text-danger' : ''} />
+                    {daily.days > 1 && ` · ${daily.days} hari lagi`}
+                  </p>
+                )}
                 {budget.status !== 'ok' && (
                   <p
                     className={`mt-1 text-sm font-semibold ${budget.status === 'over' ? 'text-danger' : 'text-amber'}`}

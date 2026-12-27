@@ -1,7 +1,8 @@
+import { Star } from 'lucide-react'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
-import { useBalances, useCategories, useLedger, useSettings, useWallets } from '../../db/hooks'
+import { useAll, useBalances, useCategories, useLedger, useSettings, useWallets } from '../../db/hooks'
 import { addTransaction, runRecurring, undoAdd, updateTransaction, type TxInput } from '../../db/ops'
-import type { Frequency, Transaction, TxType } from '../../domain/types'
+import type { Frequency, Template, Transaction, TxFields, TxType } from '../../domain/types'
 import { nowTime, todayISO } from '../../lib/date'
 import { formatIDR } from '../../lib/money'
 import { AmountInput, Field, Segmented } from '../../ui/bits'
@@ -42,6 +43,7 @@ export default function TransactionForm({
   const categories = useCategories()
   const balances = useBalances()
   const ledger = useLedger()
+  const templates = useAll<Template>('templates')
   /** How often each category was used in the latest months, enough of them to be telling. */
   const usage = useMemo(() => {
     const counts = new Map<string, number>()
@@ -56,13 +58,14 @@ export default function TransactionForm({
     return counts
   }, [ledger])
 
-  const source = request.tx
-  const editing = request.mode === 'edit' ? source : undefined
+  const start = request.mode === 'new' ? request : undefined
+  const source = request.mode === 'new' ? undefined : request.tx
+  const editing = request.mode === 'edit' ? request.tx : undefined
   // One id per opened form, so a double submit cannot create two records.
   const [formId] = useState(() => crypto.randomUUID())
-  const [type, setType] = useState<TxType>(source?.type ?? request.type ?? 'expense')
+  const [type, setType] = useState<TxType>(source?.type ?? start?.type ?? 'expense')
   const [amount, setAmount] = useState(source?.amount ?? 0)
-  const [walletId, setWalletId] = useState(source?.walletId ?? request.walletId ?? '')
+  const [walletId, setWalletId] = useState(source?.walletId ?? start?.walletId ?? '')
   const [toWalletId, setToWalletId] = useState(source?.toWalletId ?? '')
   const [categoryId, setCategoryId] = useState(source?.categoryId ?? '')
   const [date, setDate] = useState(editing?.date ?? todayISO())
@@ -72,7 +75,7 @@ export default function TransactionForm({
   const [error, setError] = useState('')
   const saving = useRef(false)
 
-  if (!wallets || !categories || !ledger) return null
+  if (!wallets || !categories || !ledger || !templates) return null
 
   const choices = wallets.filter(
     (w) => !w.archived || w.id === source?.walletId || w.id === source?.toWalletId,
@@ -92,6 +95,15 @@ export default function TransactionForm({
 
   const after = (balances?.get(wallet.id) ?? 0) - effect(editing, wallet.id) - amount
   const insufficient = type !== 'income' && amount > 0 && after < 0
+
+  const prefill = (t: TxFields) => {
+    setType(t.type)
+    setAmount(t.amount)
+    setWalletId(t.walletId)
+    setToWalletId(t.toWalletId ?? '')
+    setCategoryId(t.categoryId ?? '')
+    setNote(t.note)
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -165,6 +177,16 @@ export default function TransactionForm({
   return (
     <Dialog title={editing ? 'Ubah transaksi' : 'Tambah transaksi'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3" noValidate>
+        {!editing && templates.length > 0 && (
+          <div role="group" aria-label="Isi dari favorit" className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
+            {templates.map((t) => (
+              <button key={t.id} type="button" className="chip shrink-0" onClick={() => prefill(t)}>
+                <Star size={15} className="text-primary" aria-hidden />
+                <span className="max-w-40 truncate">{t.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <Segmented label="Jenis transaksi" options={TYPES} value={type} onChange={setType} />
         <AmountInput value={amount} onChange={setAmount} large />
 

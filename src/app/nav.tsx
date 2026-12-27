@@ -10,6 +10,7 @@ import {
   Repeat,
   Settings,
   Shapes,
+  Star,
   Target,
   Trash2,
   Wallet,
@@ -37,6 +38,7 @@ const GROUPS: [title: string, items: Item[]][] = [
       ['/target', 'Target tabungan', PiggyBank],
       ['/kategori', 'Kategori', Shapes],
       ['/berulang', 'Transaksi berulang', Repeat],
+      ['/favorit', 'Favorit', Star],
     ],
   ],
   [

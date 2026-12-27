@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { Link } from '../app/router'
 import type { Bucket } from '../domain/finance'
+import { daysBetween, formatDate } from '../lib/date'
 import { useSettings } from '../db/hooks'
 import { formatIDR } from '../lib/money'
 import { Money } from './bits'
@@ -67,6 +68,12 @@ export function FlowBar({ segments, limit = 5 }: { segments: Segment[]; limit?: 
       </ul>
     </>
   )
+}
+
+/** A week is named by its first day on the axis, which would read as a single day in the details. */
+const periodName = (b: Bucket) => {
+  const days = daysBetween(b.start, b.end)
+  return days > 0 && days < 7 ? `${formatDate(b.start, 'short')} – ${formatDate(b.end, 'short')}` : b.label
 }
 
 /** Radios give one tab stop and arrow keys for free; only Home and End are missing. */
@@ -143,7 +150,7 @@ export function TrendChart({ buckets }: { buckets: Bucket[] }) {
                 onFocus={() => setSelected(b.start)}
                 onKeyDown={jumpToEnd}
               />
-              <span className="sr-only">{b.label}</span>
+              <span className="sr-only">{periodName(b)}</span>
             </label>
           ))}
         </fieldset>
@@ -158,7 +165,9 @@ export function TrendChart({ buckets }: { buckets: Bucket[] }) {
       </div>
       {/* Every line is always present, so selecting a period never shifts the page. It is also the legend. */}
       <div className="@container mt-2 text-xs text-muted" aria-live="polite" aria-atomic="true">
-        <p className="font-semibold text-ink">{current?.label ?? 'Pilih periode untuk melihat rincian'}</p>
+        <p className="font-semibold text-ink">
+          {current ? periodName(current) : 'Pilih periode untuk melihat rincian'}
+        </p>
         <dl className="grid gap-x-4 @sm:grid-cols-3">
           {(
             [

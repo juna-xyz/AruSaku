@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useState } from 'react'
 import { useSettings } from '../db/hooks'
 import { openTxForm } from '../features/transactions/form-store'
+import { Toggle } from '../ui/bits'
 import { Dialog } from '../ui/Dialog'
+import { saveSettings } from '../ui/feedback'
 import { navigate } from './router'
 
 /** Second key of a "g" sequence. */
@@ -83,7 +85,12 @@ export function Shortcuts() {
           </div>
         ))}
       </dl>
-      <p className="my-2 text-xs text-muted">Bisa dimatikan di Pengaturan, bagian Tampilan.</p>
+      {/* Also here: Pengaturan only lists it where there is a mouse, but a tablet may have a keyboard. */}
+      <Toggle
+        label="Pintasan keyboard"
+        checked={shortcuts}
+        onChange={(value) => saveSettings({ shortcuts: value })}
+      />
     </Dialog>
   )
 }
