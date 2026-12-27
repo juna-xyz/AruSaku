@@ -20,6 +20,8 @@ export interface ConfirmRequest {
 
 export const toastStore = createStore<Toast | null>(null)
 export const confirmStore = createStore<ConfirmRequest | null>(null)
+/** How many modal dialogs are open. A modal makes the rest of the page inert, so errors move inside. */
+export const dialogStore = createStore(0)
 
 let timer = 0
 export function toast(message: string, options: Omit<Toast, 'id' | 'message'> = {}) {

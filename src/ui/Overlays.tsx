@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { Dialog } from './Dialog'
-import { confirmStore, toastStore, type ConfirmRequest } from './feedback'
+import { confirmStore, dialogStore, toastStore, type ConfirmRequest } from './feedback'
 
 function Confirm({ request }: { request: ConfirmRequest }) {
   const [typed, setTyped] = useState('')
@@ -42,23 +41,17 @@ function Confirm({ request }: { request: ConfirmRequest }) {
   )
 }
 
-/** A modal makes everything outside it inert (and, without popover, covers it): errors go inside. */
-function Host({ error, children }: { error?: boolean; children: ReactNode }) {
-  // With stacked dialogs the last one is on top.
-  const modal = error && [...document.querySelectorAll('dialog[open]')].at(-1)
-  const region = <div role={modal ? 'alert' : 'status'}>{children}</div>
-  return modal ? createPortal(region, modal) : region
-}
-
 export function Overlays() {
   const request = confirmStore.use()
   const toast = toastStore.use()
+  const dialogs = dialogStore.use()
   return (
     <>
       {request && <Confirm key={request.title} request={request} />}
       {/* The live region stays mounted so screen readers announce what appears inside it. */}
-      <Host error={toast?.error}>
-        {toast && (
+      <div role="status">
+        {/* With a dialog open, an error is shown by the dialog itself. */}
+        {toast && !(toast.error && dialogs) && (
           // `popover` puts the toast in the top layer; older browsers just render it in place.
           <div
             key={toast.id}
@@ -83,7 +76,7 @@ export function Overlays() {
             )}
           </div>
         )}
-      </Host>
+      </div>
     </>
   )
 }
