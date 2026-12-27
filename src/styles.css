@@ -12,6 +12,7 @@
   --color-on-primary: var(--on-primary);
   --color-teal: var(--teal);
   --color-amber: var(--amber);
+  --color-spend: var(--spend);
   --color-danger: var(--danger);
   --font-sans: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
 }
@@ -28,6 +29,8 @@
   --on-primary: light-dark(#fffdf7, #0f1a14);
   --teal: light-dark(#376863, #83b9b2);
   --amber: light-dark(#855708, #dfaa48);
+  /* Chart fill: brighter than the amber used for text, still 3:1 on the background. */
+  --spend: light-dark(#b0771c, #dfaa48);
   --danger: light-dark(#9e3b33, #ea9a90);
   --shadow: light-dark(rgb(30 36 33 / 0.16), rgb(0 0 0 / 0.5));
 }

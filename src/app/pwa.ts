@@ -20,7 +20,10 @@ export function setupPwa() {
 
   const update = registerSW({
     onNeedRefresh: () => updateStore.set(() => void update(true)),
-    onOfflineReady: () => toast('AruSaku siap dipakai offline'),
+    // Never cover a dialog (e.g. onboarding) with this notice.
+    onOfflineReady: () => {
+      if (!document.querySelector('dialog[open]')) toast('AruSaku siap dipakai offline')
+    },
     onRegisteredSW: (_url, registration) => {
       // Check on return to the app instead of polling.
       document.addEventListener('visibilitychange', () => {

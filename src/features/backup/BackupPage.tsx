@@ -198,7 +198,7 @@ function Snapshots() {
       <ul className="rows">
         {snapshots?.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center gap-2 py-2">
-            <div className="mr-auto basis-48 text-sm">
+            <div className="mr-auto basis-full text-sm sm:basis-48">
               <p className="font-semibold">{s.reason}</p>
               <p className="text-muted">
                 {new Date(s.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}

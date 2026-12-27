@@ -26,7 +26,7 @@ import { openTxForm } from '../transactions/form-store'
 import { TransactionRow } from '../transactions/TransactionList'
 
 function Change({ value, goodWhenUp }: { value: number | null; goodWhenUp: boolean }) {
-  if (value === null) return <span className="text-xs text-muted">–</span>
+  if (value === null) return <span className="block text-xs text-muted">–</span>
   const up = value > 0
   const Icon = up ? TrendingUp : TrendingDown
   return (

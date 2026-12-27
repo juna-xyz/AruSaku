@@ -86,10 +86,10 @@ export function BottomNav({ path }: { path: string }) {
       <button
         type="button"
         onClick={() => openTxForm()}
-        className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-bold"
+        className="flex min-h-14 flex-1 flex-col items-center justify-center text-[11px] font-bold"
       >
-        <span className="grid size-10 place-items-center rounded-full bg-primary text-on-primary">
-          <Plus size={24} aria-hidden />
+        <span className="grid size-9 place-items-center rounded-full bg-primary text-on-primary">
+          <Plus size={22} aria-hidden />
         </span>
         Tambah
       </button>

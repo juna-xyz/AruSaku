@@ -13,9 +13,11 @@ export interface Segment {
 /** The "flow line": one bar showing where the money went, with a readable legend. */
 export function FlowBar({ segments, limit = 5 }: { segments: Segment[]; limit?: number }) {
   const total = segments.reduce((sum, s) => sum + s.value, 0)
-  const rest = segments.slice(limit).reduce((sum, s) => sum + s.value, 0)
+  // Grouping a single leftover category would only hide its name.
+  const keep = segments.length > limit + 1 ? limit : segments.length
+  const rest = segments.slice(keep).reduce((sum, s) => sum + s.value, 0)
   const shown = rest
-    ? [...segments.slice(0, limit), { key: 'rest', label: 'Kategori lain', color: '#8b8f8c', value: rest }]
+    ? [...segments.slice(0, keep), { key: 'rest', label: 'Kategori lain', color: '#8b8f8c', value: rest }]
     : segments
   const share = (value: number) => (value / total) * 100
   return (
@@ -65,7 +67,7 @@ export function TrendChart({ buckets }: { buckets: Bucket[] }) {
               y={40 - (b.expense / max) * 38}
               width={slot * 0.34}
               height={(b.expense / max) * 38}
-              className="fill-amber"
+              className="fill-spend"
             />
           </g>
         ))}
@@ -83,7 +85,7 @@ export function TrendChart({ buckets }: { buckets: Bucket[] }) {
           <span className="size-2.5 rounded-sm bg-primary" aria-hidden /> Pemasukan
         </span>
         <span className="flex items-center gap-1">
-          <span className="size-2.5 rounded-sm bg-amber" aria-hidden /> Pengeluaran
+          <span className="size-2.5 rounded-sm bg-spend" aria-hidden /> Pengeluaran
         </span>
       </figcaption>
       <table className="sr-only">
