@@ -23,7 +23,7 @@ const fromUTC = (d: Date): ISODate => d.toISOString().slice(0, 10)
 export function isISODate(value: unknown): value is ISODate {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
   const date = utc(value)
-  return !Number.isNaN(date.getTime()) && fromUTC(date) === value && value >= '1970-01-01'
+  return !Number.isNaN(date.getTime()) && fromUTC(date) === value && value >= '1970-01-01' && value < '2200'
 }
 
 export const isTime = (value: unknown): value is string =>

@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import {
   Banknote,
   BookOpen,
@@ -69,8 +70,13 @@ export const COLORS = [
   '#6b6f6c',
 ]
 
+/** Keys can come from imported files, so never read inherited members such as `constructor`. */
+export function KeyIcon({ name, size }: { name: string; size: number }) {
+  const { icon } = Object.hasOwn(ICONS, name) ? ICONS[name]! : ICONS.more!
+  return createElement(icon, { size, 'aria-hidden': true })
+}
+
 export function Badge({ icon, color, size = 40 }: { icon: string; color: string; size?: number }) {
-  const Icon = (ICONS[icon] ?? ICONS.more!).icon
   return (
     <span
       className="grid shrink-0 place-items-center rounded-[10px]"
@@ -82,7 +88,7 @@ export function Badge({ icon, color, size = 40 }: { icon: string; color: string;
         background: `color-mix(in srgb, ${color} 18%, transparent)`,
       }}
     >
-      <Icon size={size * 0.48} aria-hidden />
+      <KeyIcon name={icon} size={size * 0.48} />
     </span>
   )
 }

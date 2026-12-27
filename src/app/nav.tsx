@@ -69,7 +69,7 @@ export function BottomNav({ path }: { path: string }) {
       <Link
         to={to}
         aria-current={active ? 'page' : undefined}
-        className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-muted aria-[current=page]:text-primary"
+        className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted aria-[current=page]:text-primary"
       >
         <Icon size={21} aria-hidden strokeWidth={active ? 2.4 : 2} />
         {label}

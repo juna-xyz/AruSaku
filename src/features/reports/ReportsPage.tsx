@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLookup, useRange, useSettings } from '../../db/hooks'
 import { averageDaily, byCategory, change, savingsRate, summarize, trend } from '../../domain/finance'
 import {
+  isISODate,
   addDays,
   addMonths,
   formatDate,
@@ -161,16 +162,20 @@ export default function ReportsPage() {
                   <input
                     type="date"
                     className="input"
-                    value={custom.start}
-                    onChange={(e) => e.target.value && setCustom({ ...custom, start: e.target.value })}
+                    defaultValue={custom.start}
+                    onChange={(e) =>
+                      isISODate(e.target.value) && setCustom({ ...custom, start: e.target.value })
+                    }
                   />
                 </Field>
                 <Field label="Sampai">
                   <input
                     type="date"
                     className="input"
-                    value={custom.end}
-                    onChange={(e) => e.target.value && setCustom({ ...custom, end: e.target.value })}
+                    defaultValue={custom.end}
+                    onChange={(e) =>
+                      isISODate(e.target.value) && setCustom({ ...custom, end: e.target.value })
+                    }
                   />
                 </Field>
               </div>

@@ -53,13 +53,17 @@ function NotFound() {
 
 /** Work that cannot rely on background execution, run when the app is opened or resumed. */
 async function maintain() {
-  try {
+  const recurring = async () => {
     const created = await runRecurring()
     if (created) toast(`${created} transaksi berulang dicatat`)
-    await purgeTrash()
-    await autoSnapshot()
-  } catch (error) {
-    toast(errorMessage(error), { error: true })
+  }
+  // One failing step must not stop the others.
+  for (const step of [recurring, purgeTrash, autoSnapshot]) {
+    try {
+      await step()
+    } catch (error) {
+      toast(errorMessage(error), { error: true })
+    }
   }
 }
 

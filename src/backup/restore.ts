@@ -34,7 +34,10 @@ function lookalikes(current: Data, incoming: Data) {
   return new Set(
     incoming.transactions
       .filter(
-        (t) => !ids.has(t.id) && (keys.has(t.occurrenceKey) || (!t.deletedAt && seen.has(signature(t)))),
+        // Occurrences are identified by their schedule: two identical schedules are not duplicates.
+        (t) =>
+          !ids.has(t.id) &&
+          (t.occurrenceKey ? keys.has(t.occurrenceKey) : !t.deletedAt && seen.has(signature(t))),
       )
       .map((t) => t.id),
   )
@@ -68,10 +71,29 @@ export function previewImport(current: Data, incoming: Data) {
   }
 }
 
+/** A merge or a hand-made file must not leave nothing to record into. */
+function keepUsable(data: Data): Data {
+  const ensure = <T extends { archived: boolean }>(rows: T[], mine: (r: T) => boolean, defaults: T[]) => {
+    if (rows.some((r) => mine(r) && !r.archived)) return rows
+    const first = rows.find(mine)
+    return first
+      ? rows.map((r) => (r === first ? { ...r, archived: false } : r))
+      : [...rows, ...defaults.filter(mine)]
+  }
+  let categories = data.categories
+  for (const kind of ['income', 'expense'])
+    categories = ensure(categories, (c) => c.kind === kind, defaultCategories())
+  return { ...data, categories, wallets: ensure(data.wallets, () => true, defaultWallets()) }
+}
+
 export function mergeData(current: Data, incoming: Data, options: ImportOptions): Data {
-  if (options.mode === 'replace') return incoming
+  if (options.mode === 'replace') return keepUsable(incoming)
   const duplicates = lookalikes(current, incoming)
-  const result = { settings: current.settings } as Data
+  // A device with nothing recorded yet takes the preferences from the file.
+  const fresh = [current.transactions, current.budgets, current.goals, current.recurring].every(
+    (rows) => !rows.length,
+  )
+  const result = { settings: fresh ? incoming.settings : current.settings } as Data
   for (const table of TABLES) {
     const merged = new Map((current[table] as Row[]).map((r) => [r.id, r]))
     for (const row of incoming[table] as Row[]) {
@@ -90,7 +112,7 @@ export function mergeData(current: Data, incoming: Data, options: ImportOptions)
     }
     result[table] = [...merged.values()] as never
   }
-  return result
+  return keepUsable(result)
 }
 
 /** Snapshot first, then apply in one transaction: either everything lands or nothing changes. */

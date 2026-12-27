@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { escapeCell } from '../export/csv'
 import { addMonths, isISODate, monthPeriod, previousRange, rangeFor, toISO } from '../lib/date'
 import { formatIDR, isAmount, MAX_AMOUNT, parseDigits, sum } from '../lib/money'
 import { averageDaily, byCategory, change, savingsRate, summarize, trend, walletBalances } from './finance'
@@ -34,6 +35,26 @@ describe('money', () => {
     expect(formatIDR(1250000).replace(/\s/g, ' ')).toBe('Rp 1.250.000')
     expect(parseDigits('Rp 1.250.000')).toBe(1250000)
     expect(parseDigits('')).toBe(0)
+  })
+})
+
+describe('untrusted input', () => {
+  it('drops a pasted decimal tail instead of reading it as digits', () => {
+    expect(parseDigits('Rp25.000,00')).toBe(25_000)
+    expect(parseDigits('Rp25.000,-')).toBe(25_000)
+    expect(parseDigits('1.0005')).toBe(10_005)
+  })
+
+  it('neutralises formulas in CSV cells, including after other delimiters', () => {
+    expect(escapeCell('=1+1')).toBe("'=1+1")
+    expect(escapeCell('x,=1+1')).toBe("x,'=1+1")
+    expect(escapeCell('Rp5.000,- saja')).toBe('Rp5.000,- saja')
+    expect(escapeCell(-5000)).toBe('-5000')
+  })
+
+  it('rejects dates far outside the supported range', () => {
+    expect(isISODate('0202-01-01')).toBe(false)
+    expect(isISODate('9999-01-01')).toBe(false)
   })
 })
 

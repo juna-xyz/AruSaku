@@ -7,7 +7,7 @@ import { decryptEnvelope, encryptText, type Envelope } from './crypto'
 
 export const FORMAT_VERSION = 1
 export const SCHEMA_VERSION = 1
-export const MAX_FILE_BYTES = 40 * 1024 * 1024
+export const MAX_FILE_BYTES = 100 * 1024 * 1024
 const MAX_RECORDS = 200_000
 
 export class BackupError extends Error {}

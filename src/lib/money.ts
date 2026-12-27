@@ -29,4 +29,11 @@ export const formatIDR = (n: number, short = false) =>
 export const formatDigits = (n: number) => digits.format(n)
 
 /** Reads the digits of a typed amount ("Rp 25.000" → 25000); validation rejects oversized values. */
-export const parseDigits = (input: string) => Number(input.replace(/\D/g, '').slice(0, 13))
+export const parseDigits = (input: string) =>
+  // A pasted ",00" tail is a decimal part, not two more digits.
+  Number(
+    input
+      .replace(/,\d{1,2}(?!\d)\D*$/, '')
+      .replace(/\D/g, '')
+      .slice(0, 13),
+  )

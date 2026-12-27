@@ -47,19 +47,18 @@ export function Overlays() {
   return (
     <>
       {request && <Confirm key={request.title} request={request} />}
-      {/* `popover` puts the toast in the top layer, above an open dialog. */}
-      <div
-        key={toast?.id}
-        ref={(node) => {
-          if (node && toast && !node.matches(':popover-open')) node.showPopover?.()
-        }}
-        popover="manual"
-        role="status"
-        aria-live="polite"
-        className={toast ? 'rise toast' : 'sr-only'}
-      >
+      {/* The live region stays mounted so screen readers announce what appears inside it. */}
+      <div role="status">
         {toast && (
-          <>
+          // `popover` puts the toast in the top layer; older browsers just render it in place.
+          <div
+            key={toast.id}
+            ref={(node) => {
+              if (node && 'showPopover' in node && !node.matches(':popover-open')) node.showPopover()
+            }}
+            popover="manual"
+            className="rise toast"
+          >
             <span className={toast.error ? 'font-semibold text-danger' : ''}>{toast.message}</span>
             {toast.action && (
               <button
@@ -73,7 +72,7 @@ export function Overlays() {
                 {toast.action.label}
               </button>
             )}
-          </>
+          </div>
         )}
       </div>
     </>

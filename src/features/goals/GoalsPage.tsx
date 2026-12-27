@@ -102,6 +102,11 @@ function GoalDetail({
         dari <Money value={goal.target} />
       </p>
       <Progress ratio={saved / goal.target} label="Progres target" />
+      {saved < 0 && (
+        <p className="mt-2 text-sm font-semibold text-danger">
+          Penarikan melebihi setoran, biasanya karena penggabungan backup. Hapus catatan yang ganda.
+        </p>
+      )}
       <form onSubmit={submit} className="mt-3 space-y-3">
         <Segmented
           label="Aksi"

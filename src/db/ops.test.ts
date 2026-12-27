@@ -7,6 +7,7 @@ import {
   addGoalEntry,
   addTransaction,
   deleteCategory,
+  deleteGoalEntry,
   deleteTransaction,
   deleteWallet,
   purgeTrash,
@@ -140,6 +141,27 @@ describe('wallets, categories, budgets and goals', () => {
     expect(goalSaved(await db.goalEntries.toArray(), goal!.id)).toBe(60_000)
     expect((await balance()).get('wallet-tunai')).toBe(0)
     expect(await db.transactions.count()).toBe(0)
+  })
+})
+
+describe('guards found by audit', () => {
+  it('refuses a budget for a category that no longer exists', async () => {
+    await expect(setBudget('gone', '2026-01', 1000)).rejects.toThrow('Kategori')
+    expect(await db.budgets.count()).toBe(0)
+  })
+
+  it('lets a goal left negative by a merge be repaired', async () => {
+    await saveGoal({ name: 'Laptop', target: 1000, icon: 'save', color: '#000000' })
+    const [goal] = await db.goals.toArray()
+    const entry = { goalId: goal!.id, date: '2026-01-01', note: '', createdAt: 1, updatedAt: 1 }
+    await db.goalEntries.bulkAdd([
+      { ...entry, id: 'w1', amount: -100 },
+      { ...entry, id: 'w2', amount: -100 },
+    ])
+    await addGoalEntry(goal!.id, 50, '2026-01-02')
+    await deleteGoalEntry('w1')
+    await deleteGoalEntry('w2')
+    expect(goalSaved(await db.goalEntries.toArray(), goal!.id)).toBe(50)
   })
 })
 

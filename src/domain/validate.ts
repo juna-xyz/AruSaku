@@ -4,6 +4,8 @@
  */
 import { isISODate, isTime } from '../lib/date'
 import { isAmount, isMoney } from '../lib/money'
+import { occurrenceDate } from './planning'
+import type { Recurring } from './types'
 
 type Check = (value: unknown) => boolean
 
@@ -81,9 +83,11 @@ const schemas = {
   recurring: {
     ...stamps,
     ...txFields,
+    // Occurrence ids are `ruleId:date` and must stay within the id limit.
+    id: text(100, 1),
     frequency: oneOf('daily', 'weekly', 'monthly', 'yearly'),
     startDate: isISODate,
-    nextIndex: count,
+    nextIndex: (v: unknown) => count(v) && (v as number) <= 100_000,
     endDate: optional(isISODate),
     active: flag,
   },
@@ -117,6 +121,10 @@ export function validateRecord<T>(table: TableName, record: unknown): T {
     if (value !== undefined) clean[key] = value
   }
   if (table === 'transactions' || table === 'recurring') checkShape(clean)
+  if (table === 'recurring') {
+    const rule = clean as unknown as Recurring
+    if (!isISODate(occurrenceDate(rule, rule.nextIndex))) throw new ValidationError('Jadwal tidak valid')
+  }
   return clean as T
 }
 

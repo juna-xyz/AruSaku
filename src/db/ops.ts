@@ -1,5 +1,5 @@
 /** Every data mutation lives here: validated, atomic, and recorded as an unsaved change. */
-import { dueOccurrences, goalSaved, occurrenceDate } from '../domain/planning'
+import { dueOccurrences, goalSaved, occurrenceDate, OVERALL } from '../domain/planning'
 import type { CategoryKind, Frequency, Recurring, Transaction, TxFields } from '../domain/types'
 import { validateRecord, ValidationError, type TableName } from '../domain/validate'
 import { todayISO, type ISODate } from '../lib/date'
@@ -192,8 +192,10 @@ export const deleteCategory = (id: string, moveTo?: string) =>
 // Budgets and goals
 
 export const setBudget = (categoryId: string, periodKey: string, amount: number) =>
-  mutate(() =>
-    db.budgets.put(
+  mutate(async () => {
+    // Another tab may have deleted the category; an orphan budget would make backups unrestorable.
+    if (categoryId !== OVERALL) await required('categories', categoryId, 'Kategori')
+    await db.budgets.put(
       validateRecord('budgets', {
         id: `${categoryId}:${periodKey}`,
         categoryId,
@@ -201,8 +203,8 @@ export const setBudget = (categoryId: string, periodKey: string, amount: number)
         amount,
         updatedAt: Date.now(),
       }),
-    ),
-  )
+    )
+  })
 
 export const saveGoal = (input: object, id?: string) =>
   mutate(async () => {
@@ -226,14 +228,14 @@ export const addGoalEntry = (goalId: string, amount: number, date: ISODate, note
   mutate(async () => {
     await required('goals', goalId, 'Target')
     await db.goalEntries.add(validateRecord('goalEntries', { ...stamp(), goalId, amount, date, note }))
-    await assertNotOverdrawn(goalId)
+    if (amount < 0) await assertNotOverdrawn(goalId)
   })
 
 export const deleteGoalEntry = (id: string) =>
   mutate(async () => {
-    const entry = await required<{ goalId: string }>('goalEntries', id, 'Catatan target')
+    const entry = await required<{ goalId: string; amount: number }>('goalEntries', id, 'Catatan target')
     await db.goalEntries.delete(id)
-    await assertNotOverdrawn(entry.goalId)
+    if (entry.amount > 0) await assertNotOverdrawn(entry.goalId)
   })
 
 // Recurring

@@ -45,10 +45,9 @@ export default function Dashboard() {
   const startDay = settings.monthStartDay
   const period = monthPeriod(addMonths(monthPeriod(today, startDay).start, offset), startDay)
   const previousStart = addMonths(period.start, -1)
-  // While a month is running, compare with the same number of days of the month before.
-  const elapsed = daysBetween(period.start, today < period.end ? today : period.end)
-  const sameDays = addDays(previousStart, Math.max(0, elapsed))
-  const previousEnd = sameDays < period.start ? sameDays : addDays(period.start, -1)
+  // A running month is compared with as many days of the month before, a finished one with all of it.
+  const sameDays = addDays(previousStart, Math.max(0, daysBetween(period.start, today)))
+  const previousEnd = today <= period.end && sameDays < period.start ? sameDays : addDays(period.start, -1)
 
   const history = useRange(addMonths(period.start, -5), period.end)
   const balances = useBalances()

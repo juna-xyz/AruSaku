@@ -5,7 +5,7 @@ import { readData } from '../../db/data'
 import { useCategories, useWallets } from '../../db/hooks'
 import { buildReport } from '../../export/report'
 import { download, runExport, type ExportKind } from '../../export/run'
-import { todayISO, type Range } from '../../lib/date'
+import { isISODate, todayISO, type Range } from '../../lib/date'
 import { Field } from '../../ui/bits'
 import { errorMessage, toast } from '../../ui/feedback'
 
@@ -23,7 +23,7 @@ export function ExportPanel({ initial }: { initial: Range }) {
   const [walletId, setWalletId] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [busy, setBusy] = useState<ExportKind | null>(null)
-  const invalid = !start || !end || start > end
+  const invalid = !isISODate(start) || !isISODate(end) || start > end
 
   async function run(kind: ExportKind) {
     setBusy(kind)

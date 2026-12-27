@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../db/db'
 import { readData } from '../db/data'
-import { addTransaction, saveGoal, type TxInput } from '../db/ops'
+import {
+  addTransaction,
+  runRecurring,
+  saveGoal,
+  saveWallet,
+  setWalletArchived,
+  type TxInput,
+} from '../db/ops'
 import { getSettings, setSettings } from '../db/settings'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
 import { applyImport, previewImport } from './restore'
@@ -148,5 +155,53 @@ describe('snapshots and status', () => {
     expect(shouldRemind(base, now)).toBe(true)
     expect(shouldRemind({ ...base, remindedAt: now - day }, now)).toBe(false)
     expect(shouldRemind({ ...base, lastBackupAt: now }, now)).toBe(false)
+  })
+})
+
+describe('merging two devices', () => {
+  const monthly = { frequency: 'monthly' } as const
+
+  it('keeps both of two identical schedules', async () => {
+    await addTransaction(expense({ id: 'a', time: '00:00' }), monthly)
+    await runRecurring('2026-03-20')
+    const phone = await readData()
+    await reset()
+    await addTransaction(expense({ id: 'b', time: '00:00' }), monthly)
+    await runRecurring('2026-03-20')
+    const before = (await readData()).transactions.length
+    await applyImport(phone, { ...merge, skipLookalikes: false })
+    expect((await readData()).transactions).toHaveLength(before + phone.transactions.length)
+  })
+
+  it('never leaves every wallet or category kind archived', async () => {
+    await saveWallet({ name: 'Bank', kind: 'bank', icon: 'bank', color: '#000000', openingBalance: 0 })
+    const other = (await readData()).wallets.find((w) => w.name === 'Bank')!
+    await setWalletArchived(other.id, true)
+    const data = await readData()
+    data.wallets = data.wallets.map((w) => ({ ...w, archived: true, updatedAt: Date.now() + 1 }))
+    data.categories = data.categories.map((c) => ({ ...c, archived: true, updatedAt: Date.now() + 1 }))
+    for (const options of [merge, replace]) {
+      await applyImport(data, options)
+      const after = await readData()
+      expect(after.wallets.some((w) => !w.archived)).toBe(true)
+      for (const kind of ['income', 'expense'])
+        expect(after.categories.some((c) => c.kind === kind && !c.archived)).toBe(true)
+    }
+  })
+
+  it('takes preferences from the file only on a device with nothing recorded', async () => {
+    const data = await seeded()
+    await reset()
+    await applyImport(data, merge)
+    expect((await getSettings()).monthStartDay).toBe(25)
+    await setSettings({ monthStartDay: 5 })
+    await applyImport(data, merge)
+    expect((await getSettings()).monthStartDay).toBe(5)
+  })
+
+  it('rejects a schedule that would run past the supported dates', async () => {
+    const data = await seeded()
+    data.recurring[0]!.nextIndex = 1e12
+    await expect(parseBackup(await serializeBackup(data))).rejects.toThrow('baris 1')
   })
 })

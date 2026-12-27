@@ -1,4 +1,4 @@
-import { addDays, addMonths, daysBetween, type ISODate } from '../lib/date'
+import { addDays, addMonths, daysBetween, isISODate, type ISODate } from '../lib/date'
 import { sum } from '../lib/money'
 import type { Budget, GoalEntry, Recurring } from './types'
 
@@ -52,7 +52,7 @@ export function dueOccurrences(rule: Recurring, today: ISODate, limit = 500) {
   const due: { index: number; date: ISODate }[] = []
   for (let index = rule.nextIndex; due.length < limit; index++) {
     const date = occurrenceDate(rule, index)
-    if (date > today || (rule.endDate && date > rule.endDate)) break
+    if (!isISODate(date) || date > today || (rule.endDate && date > rule.endDate)) break
     due.push({ index, date })
   }
   return due

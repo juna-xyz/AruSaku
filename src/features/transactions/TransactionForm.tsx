@@ -9,7 +9,7 @@ import { formatIDR } from '../../lib/money'
 import { AmountInput, Field, Segmented } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
 import { attempt, errorMessage, toast } from '../../ui/feedback'
-import { ICONS } from '../../ui/icons'
+import { KeyIcon } from '../../ui/icons'
 import { budgetAlert } from '../budgets/alert'
 import type { TxFormRequest } from './form-store'
 
@@ -166,22 +166,19 @@ export default function TransactionForm({
           <fieldset>
             <legend className="label">Kategori</legend>
             <div className="grid grid-cols-4 gap-1.5">
-              {options.map((c) => {
-                const Icon = (ICONS[c.icon] ?? ICONS.more!).icon
-                return (
-                  <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-1 py-1.5">
-                    <input
-                      type="radio"
-                      name="category"
-                      className="sr-only"
-                      checked={category?.id === c.id}
-                      onChange={() => setCategoryId(c.id)}
-                    />
-                    <Icon size={18} aria-hidden />
-                    <span className="w-full truncate text-center text-xs">{c.name}</span>
-                  </label>
-                )
-              })}
+              {options.map((c) => (
+                <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-1 py-1.5">
+                  <input
+                    type="radio"
+                    name="category"
+                    className="sr-only"
+                    checked={category?.id === c.id}
+                    onChange={() => setCategoryId(c.id)}
+                  />
+                  <KeyIcon name={c.icon} size={18} />
+                  <span className="w-full truncate text-center text-xs">{c.name}</span>
+                </label>
+              ))}
             </div>
           </fieldset>
         )}
@@ -238,7 +235,8 @@ export default function TransactionForm({
           <div aria-live="polite">
             {insufficient && (
               <p className="mb-2 text-sm font-semibold text-amber">
-                Saldo {wallet.name} tidak cukup dan akan menjadi −{formatIDR(-after)}.
+                Saldo {wallet.name} tidak cukup
+                {settings.hideBalance ? '.' : ` dan akan menjadi −${formatIDR(-after)}.`}
               </p>
             )}
             {error && <p className="mb-2 text-sm font-semibold text-danger">{error}</p>}
