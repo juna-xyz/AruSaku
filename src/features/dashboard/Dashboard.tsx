@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { Eye, EyeOff, TrendingDown, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from '../../app/router'
+import { AndroidPromo } from '../android/AndroidPromo'
 import { shouldRemind } from '../../backup/status'
 import { db } from '../../db/db'
 import { useAll, useBalances, useLookup, useFlows, useSettings } from '../../db/hooks'
@@ -282,6 +283,7 @@ export default function Dashboard() {
           )}
 
           <BackupStatusLine />
+          <AndroidPromo />
         </div>
       </div>
     </>

@@ -6,6 +6,10 @@ import { useSettings } from '../../db/hooks'
 import { Field, PageHeader, Segmented, Toggle } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
 import { attempt, saveSettings } from '../../ui/feedback'
+import { NATIVE } from '../../lib/platform'
+import { native } from '../../native/bridge'
+import { release } from '../android/release'
+import { LockSettings } from '../lock/LockSettings'
 
 function ResetDialog({ onClose }: { onClose: () => void }) {
   const [typed, setTyped] = useState('')
@@ -14,7 +18,10 @@ function ResetDialog({ onClose }: { onClose: () => void }) {
   async function submit(event: FormEvent) {
     event.preventDefault()
     onClose()
-    await attempt(() => resetAll(removeSnapshots), 'Semua data keuangan dihapus')
+    await attempt(async () => {
+      await resetAll(removeSnapshots)
+      if (NATIVE && removeSnapshots) await native.forget()
+    }, 'Semua data keuangan dihapus')
   }
 
   return (
@@ -141,6 +148,14 @@ export default function SettingsPage() {
             checked={settings.compactNumbers}
             onChange={(compactNumbers) => saveSettings({ compactNumbers })}
           />
+          {NATIVE && (
+            <Toggle
+              label="Getaran halus"
+              hint="Saat catatan berhasil disimpan"
+              checked={settings.haptics}
+              onChange={(haptics) => saveSettings({ haptics })}
+            />
+          )}
           {/* Only where there is likely to be a keyboard. */}
           <div className="hidden any-pointer-fine:block">
             <Toggle
@@ -189,7 +204,9 @@ export default function SettingsPage() {
         />
       </section>
 
-      <Install />
+      <LockSettings />
+
+      {!NATIVE && <Install />}
 
       <section>
         <h2 className="mb-1">Data</h2>
@@ -199,6 +216,7 @@ export default function SettingsPage() {
             ['/sampah', 'Sampah'],
             ['/privasi', 'Privasi'],
             ['/tentang', 'Tentang AruSaku'],
+            ...(release && !NATIVE ? [['/android', 'Aplikasi Android']] : []),
           ].map(([to, label]) => (
             <li key={to}>
               <Link to={to!} className="row font-semibold">

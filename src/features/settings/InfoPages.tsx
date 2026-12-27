@@ -1,5 +1,7 @@
 import { version } from '../../../package.json'
+import { NATIVE } from '../../lib/platform'
 import { PageHeader } from '../../ui/bits'
+import { AndroidDownload } from '../android/AndroidDownload'
 
 export function AboutPage() {
   return (
@@ -36,6 +38,7 @@ export function AboutPage() {
           Lisensi pustaka pihak ketiga
         </a>
       </p>
+      <AndroidDownload />
       <section className="text-sm text-muted">
         <h2 className="mb-1 text-ink">Lisensi MIT</h2>
         <p>Copyright (c) 2026 Juna (juna-xyz)</p>
@@ -65,19 +68,27 @@ export function AboutPage() {
 const PRIVACY = [
   [
     'Di mana data disimpan',
-    'Semua catatan disimpan di IndexedDB, penyimpanan milik browser di perangkatmu. Tidak ada akun, server, atau database di luar perangkat.',
+    NATIVE
+      ? 'Semua catatan disimpan di penyimpanan pribadi aplikasi ini, yang tidak bisa dibuka aplikasi lain. Tidak ada akun, server, atau database di luar perangkat.'
+      : 'Semua catatan disimpan di IndexedDB, penyimpanan milik browser di perangkatmu. Tidak ada akun, server, atau database di luar perangkat.',
   ],
   [
     'Apa yang dikirim',
-    'Tidak ada. AruSaku tanpa analitik, iklan, pelacakan, atau telemetri. Server hanya mengirim file aplikasi, seperti situs web biasa.',
+    NATIVE
+      ? 'Tidak ada. AruSaku tanpa analitik, iklan, pelacakan, atau telemetri. Aplikasi ini bahkan tidak meminta izin internet.'
+      : 'Tidak ada. AruSaku tanpa analitik, iklan, pelacakan, atau telemetri. Server hanya mengirim file aplikasi, seperti situs web biasa.',
   ],
   [
     'Batasannya',
-    'Data di perangkat tidak dienkripsi oleh AruSaku. Siapa pun yang bisa membuka browser ini dapat melihatnya. Gunakan kunci layar, dan hindari perangkat bersama.',
+    NATIVE
+      ? 'AruSaku tidak menambah enkripsi sendiri; Android sudah mengenkripsi penyimpanan ponsel. Kunci aplikasi menutup tampilan dari orang yang meminjam ponselmu.'
+      : 'Data di perangkat tidak dienkripsi oleh AruSaku. Kunci aplikasi hanya menutup tampilan: orang yang paham teknis dan memegang perangkatmu tetap bisa membaca penyimpanan browser. Gunakan kunci layar, dan hindari perangkat bersama.',
   ],
   [
     'Risiko kehilangan',
-    'Menghapus data situs, mode privat, berganti browser, perangkat, atau alamat situs membuat data tidak tersedia. Snapshot lokal ikut hilang. Hanya file backup di luar browser yang bisa menyelamatkannya.',
+    NATIVE
+      ? 'Mencopot aplikasi, menghapus data aplikasi, atau berganti ponsel membuat data hilang, termasuk snapshot lokal. Hanya file backup di luar aplikasi yang bisa menyelamatkannya.'
+      : 'Menghapus data situs, mode privat, berganti browser, perangkat, atau alamat situs membuat data tidak tersedia. Snapshot lokal ikut hilang. Hanya file backup di luar browser yang bisa menyelamatkannya.',
   ],
   [
     'File yang kamu ekspor',

@@ -4,6 +4,8 @@ import { writeData, type Data } from '../db/data'
 import { defaultCategories, defaultWallets } from '../db/defaults'
 import { setSettings } from '../db/settings'
 import { todayISO } from '../lib/date'
+import { sum } from '../lib/money'
+import { walletBalances } from '../domain/finance'
 import { countDue } from '../domain/planning'
 import type { Transaction } from '../domain/types'
 import { TABLES } from '../domain/validate'
@@ -59,6 +61,7 @@ export function previewImport(current: Data, incoming: Data, today = todayISO())
   let added = 0
   let identical = 0
   let conflicts = 0
+  let missing = 0
   for (const table of TABLES) {
     const local = new Map((current[table] as Row[]).map((r) => [r.id, r]))
     for (const row of incoming[table] as Row[]) {
@@ -66,13 +69,23 @@ export function previewImport(current: Data, incoming: Data, today = todayISO())
       if (!existing) added++
       else if (same(existing, row)) identical++
       else conflicts++
+      local.delete(row.id)
     }
+    missing += local.size
   }
   const dates = incoming.transactions.map((t) => t.date).sort()
   return {
     added,
     identical,
     conflicts,
+    /** Records on this device that the file does not have. */
+    missing,
+    balance: sum(
+      walletBalances(
+        incoming.wallets,
+        incoming.transactions.filter((t) => !t.deletedAt),
+      ).values(),
+    ),
     backlog: backlog(incoming, today),
     lookalikes: lookalikes(current, incoming).size,
     from: dates[0],

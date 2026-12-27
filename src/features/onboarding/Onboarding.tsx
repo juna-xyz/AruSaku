@@ -1,19 +1,24 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useEffect, useState } from 'react'
 import { navigate } from '../../app/router'
+import { parseBackup } from '../../backup/format'
+import { applyImport } from '../../backup/restore'
 import { db } from '../../db/db'
 import { setSettings } from '../../db/settings'
+import { NATIVE } from '../../lib/platform'
+import { native } from '../../native/bridge'
 import { Dialog } from '../../ui/Dialog'
+import { attempt } from '../../ui/feedback'
 
-export default function Onboarding() {
+const acknowledge = async (next?: string) => {
+  await setSettings({ onboarded: true })
+  // Best effort: browsers may refuse, and the Backup page shows the real status.
+  void navigator.storage?.persist?.().catch(() => false)
+  if (next) navigate(next)
+}
+
+function WebWelcome() {
   const count = useLiveQuery(() => db.transactions.count())
-
-  const acknowledge = async (next?: string) => {
-    await setSettings({ onboarded: true })
-    // Best effort: browsers may refuse, and the Backup page shows the real status.
-    void navigator.storage?.persist?.().catch(() => false)
-    if (next) navigate(next)
-  }
-
   return (
     <Dialog title="Selamat datang di AruSaku" onClose={() => void acknowledge()}>
       <p className="text-sm font-semibold text-primary">Kenali ke mana uangmu pergi.</p>
@@ -38,3 +43,55 @@ export default function Onboarding() {
     </Dialog>
   )
 }
+
+function AndroidWelcome() {
+  const [kept, setKept] = useState<string>()
+  useEffect(() => {
+    void native.kept().then(({ data }) => setKept(data))
+  }, [])
+
+  // An empty app that still has its recovery copy has lost its database.
+  const recover = async () => {
+    const restore = async () =>
+      applyImport(await parseBackup(kept!), { mode: 'replace', conflict: 'file', skipLookalikes: false })
+    if (await attempt(restore, 'Data dipulihkan')) await acknowledge()
+  }
+
+  return (
+    <Dialog title="Selamat datang di AruSaku" onClose={() => void acknowledge()}>
+      <p className="text-sm font-semibold text-primary">Kenali ke mana uangmu pergi.</p>
+      <p className="mt-2">
+        Catatanmu hanya disimpan di ponsel ini, tanpa akun dan tanpa internet. Mencopot aplikasi ikut
+        menghapus catatan, jadi buat backup secara berkala.
+      </p>
+      {kept && (
+        <div className="panel mt-3 !border-amber">
+          <p className="text-sm">
+            Data utama tidak ditemukan, tetapi salinan pemulihan harian masih ada di ponsel ini.
+          </p>
+          <button type="button" className="btn btn-primary mt-2 w-full" onClick={recover}>
+            Pulihkan salinan terakhir
+          </button>
+        </div>
+      )}
+      <div className="mt-4 grid gap-2">
+        <button
+          type="button"
+          className={`btn ${kept ? '' : 'btn-primary'}`}
+          data-autofocus
+          onClick={() => acknowledge()}
+        >
+          Mulai dari awal
+        </button>
+        <button type="button" className="btn" onClick={() => acknowledge('/backup')}>
+          Impor backup AruSaku
+        </button>
+        <button type="button" className="btn" onClick={() => acknowledge('/pindah')}>
+          Panduan pindah dari versi web
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+export default NATIVE ? AndroidWelcome : WebWelcome

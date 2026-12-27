@@ -39,10 +39,10 @@ export const deleteSnapshots = (ids: string[]) =>
     await db.snapshotData.bulkDelete(ids)
   })
 
-/** At most one automatic snapshot a day, and only when something changed. */
+/** At most one automatic snapshot a day, and only when something changed. Returns what it copied. */
 export async function autoSnapshot(now = Date.now()) {
   const { lastChangeAt, lastSnapshotAt } = await getSettings()
-  if (lastChangeAt > lastSnapshotAt && now - lastSnapshotAt > 86_400_000) await createSnapshot('Otomatis')
+  if (lastChangeAt > lastSnapshotAt && now - lastSnapshotAt > 86_400_000) return createSnapshot('Otomatis')
 }
 
 export async function restoreSnapshot(id: string) {

@@ -6,15 +6,45 @@ import { db } from '../../db/db'
 import { readData } from '../../db/data'
 import { useSettings } from '../../db/hooks'
 import { setSettings } from '../../db/settings'
-import { download } from '../../export/run'
-import { todayISO } from '../../lib/date'
+import { saveFile, shareFile } from '../../export/files'
+import { formatDate, todayISO, toISO } from '../../lib/date'
+import { NATIVE } from '../../lib/platform'
 import { Field, PageHeader, Toggle } from '../../ui/bits'
 import { attempt, confirm, errorMessage, toast, saveSettings } from '../../ui/feedback'
-import { BackupStatusLine } from './BackupStatusLine'
+import { backupStatus } from '../../backup/status'
+import { LOOK } from './BackupStatusLine'
 import { ImportPanel } from './ImportPanel'
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+
+/** What would survive losing this device, in one sentence, and what to do about it. */
+function Status() {
+  const { lastBackupAt, lastChangeAt } = useSettings()
+  const status = backupStatus({ lastBackupAt, lastChangeAt })
+  const date = formatDate(toISO(new Date(lastBackupAt)))
+  const pending = lastChangeAt > lastBackupAt
+  return (
+    <section className="panel" aria-labelledby="backup-status">
+      <h2 id="backup-status" className="flex items-center gap-2">
+        <span className={`size-2.5 rounded-full ${LOOK[status].dot}`} aria-hidden />
+        {LOOK[status].text}
+      </h2>
+      <p className="mt-1 text-sm">
+        {!lastBackupAt
+          ? `Semua catatan hanya ada di ${NATIVE ? 'ponsel' : 'browser'} ini. Kalau hilang, tidak ada yang bisa mengembalikannya.`
+          : pending
+            ? `Backup terakhir ${date}. Perubahan sesudahnya belum ikut tersimpan.`
+            : `Semua catatan sampai sekarang ada di backup ${date}.`}
+      </p>
+      {lastBackupAt > 0 && (
+        <p className="mt-1 text-sm text-muted">
+          Belum yakin filenya masih baik? Periksa di bawah tanpa mengubah data.
+        </p>
+      )}
+    </section>
+  )
+}
 
 function StorageStatus() {
   const [state, setState] = useState<{ persisted?: boolean; usage?: number; quota?: number }>({})
@@ -37,6 +67,18 @@ function StorageStatus() {
         : 'Browser belum mengizinkan. Pasang AruSaku atau buat backup berkala.',
     )
   }
+
+  if (NATIVE)
+    return (
+      <section>
+        <h2 className="mb-1">Penyimpanan</h2>
+        {state.usage !== undefined && <p className="text-sm">Terpakai {size(state.usage)}.</p>}
+        <p className="text-sm text-muted">
+          Memperbarui aplikasi tidak menghapus data. Mencopot aplikasi atau menghapus data aplikasi menghapus
+          semuanya. Satu salinan harian disimpan terpisah, untuk berjaga-jaga jika penyimpanan utama rusak.
+        </p>
+      </section>
+    )
 
   return (
     <section>
@@ -76,22 +118,28 @@ function CreateBackup() {
         ? 'Password belum sama'
         : ''
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
+  async function create(share: boolean) {
     setBusy(true)
     try {
       const takenAt = Date.now()
       const file = await serializeBackup(await readData(), protect ? password : undefined)
       const suffix = protect ? '-terenkripsi' : ''
-      download(new Blob([file], { type: 'application/json' }), `arusaku-backup-${todayISO()}${suffix}.json`)
+      const blob = new Blob([file], { type: 'application/json' })
+      const name = `arusaku-backup-${todayISO()}${suffix}.json`
+      if (NATIVE && share) await shareFile(blob, name)
+      else if (!(await saveFile(blob, name))) return
       setPassword('')
       setRepeat('')
-      // A download request alone does not prove the file was stored anywhere.
-      const saved = await confirm({
-        title: 'Sudah tersimpan?',
-        body: 'Cek folder unduhan, lalu pindahkan file backup ke tempat aman di luar browser (mis. Drive atau komputer).',
-        confirmLabel: 'Ya, sudah',
-      })
+      // Only the Android app knows that the file was written: a download or share request proves nothing.
+      const saved =
+        (NATIVE && !share) ||
+        (await confirm({
+          title: 'Sudah tersimpan?',
+          body: share
+            ? 'Pastikan file backup sampai di tempat aman di luar ponsel ini.'
+            : 'Cek folder unduhan, lalu pindahkan file backup ke tempat aman di luar browser (mis. Drive atau komputer).',
+          confirmLabel: 'Ya, sudah',
+        }))
       if (saved) {
         await setSettings({ lastBackupAt: takenAt })
         toast('Backup dicatat')
@@ -107,7 +155,13 @@ function CreateBackup() {
     <section>
       <h2 className="mb-1">Buat backup</h2>
       <p className="text-sm text-muted">Satu file JSON berisi semua data dan pengaturan.</p>
-      <form onSubmit={submit} className="space-y-2">
+      <form
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault()
+          void create(false)
+        }}
+        className="space-y-2"
+      >
         <Toggle label="Lindungi dengan password" checked={protect} onChange={setProtect} />
         {protect && (
           <>
@@ -136,8 +190,18 @@ function CreateBackup() {
           </>
         )}
         <button type="submit" className="btn btn-primary w-full" disabled={busy || !!problem}>
-          {busy ? 'Menyiapkan…' : 'Unduh backup'}
+          {busy ? 'Menyiapkan…' : NATIVE ? 'Simpan backup' : 'Unduh backup'}
         </button>
+        {NATIVE && (
+          <button
+            type="button"
+            className="btn w-full"
+            disabled={busy || !!problem}
+            onClick={() => create(true)}
+          >
+            Bagikan ke aplikasi lain
+          </button>
+        )}
       </form>
     </section>
   )
@@ -170,7 +234,8 @@ function Snapshots() {
     <section>
       <h2 className="mb-1">Snapshot lokal</h2>
       <p className="text-sm text-muted">
-        Salinan otomatis di perangkat ini. Ikut hilang jika data situs dihapus, jadi bukan pengganti backup.
+        Salinan otomatis di perangkat ini, untuk membatalkan kesalahan. Ikut hilang jika{' '}
+        {NATIVE ? 'aplikasi dicopot' : 'data situs dihapus'}, jadi bukan pengganti backup.
       </p>
       <div className="my-2 flex flex-wrap items-end gap-2">
         <Field label="Simpan paling banyak">
@@ -222,7 +287,7 @@ export default function BackupPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Backup & pemulihan" back="/lainnya" />
-      <BackupStatusLine />
+      <Status />
       <CreateBackup />
       <ImportPanel />
       <Snapshots />

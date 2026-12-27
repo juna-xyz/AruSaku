@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { serializeBackup } from '../backup/format'
 import { autoSnapshot } from '../backup/snapshots'
 import { db } from '../db/db'
 import { todayISO } from '../lib/date'
@@ -12,12 +13,17 @@ import TransactionForm from '../features/transactions/TransactionForm'
 import { TransactionActions } from '../features/transactions/TransactionList'
 import { errorMessage, toast } from '../ui/feedback'
 import { Overlays } from '../ui/Overlays'
+import { NATIVE } from '../lib/platform'
+import { native } from '../native/bridge'
+import { styleSystem } from '../native/setup'
+import { lockStore, useAutoLock } from '../features/lock/lock'
 import { ErrorBoundary } from './ErrorBoundary'
 import { BottomNav, MorePage, Sidebar } from './nav'
 import { updateStore } from './pwa'
 import { Link, navigate, usePath, useQuery } from './router'
 import { Shortcuts } from './shortcuts'
 
+const LockScreen = lazy(() => import('../features/lock/LockScreen'))
 const Onboarding = lazy(() => import('../features/onboarding/Onboarding'))
 
 const PAGES: Record<string, [title: string, page: React.ComponentType]> = {
@@ -42,7 +48,9 @@ const PAGES: Record<string, [title: string, page: React.ComponentType]> = {
     'Privasi',
     lazy(() => import('../features/settings/InfoPages').then((m) => ({ default: m.PrivacyPage }))),
   ],
+  '/pindah': ['Pindah ke Android', lazy(() => import('../features/android/MovePage'))],
 }
+if (!NATIVE) PAGES['/android'] = ['Aplikasi Android', lazy(() => import('../features/android/AndroidPage'))]
 
 function NotFound() {
   return (
@@ -61,10 +69,15 @@ async function maintain() {
     const created = await runRecurring()
     if (created) toast(`${created} transaksi berulang dicatat`)
   }
+  const snapshot = async () => {
+    const data = await autoSnapshot()
+    // Outside the WebView's storage, in case that is ever damaged.
+    if (NATIVE && data) await native.keep({ data: await serializeBackup(data) })
+  }
   // Copying every record can wait until the first screen has loaded.
   const pause = () => new Promise((resolve) => setTimeout(resolve, 3000))
   // One failing step must not stop the others.
-  for (const step of [recurring, purgeTrash, pause, autoSnapshot]) {
+  for (const step of [recurring, purgeTrash, pause, snapshot]) {
     try {
       await step()
     } catch (error) {
@@ -88,6 +101,23 @@ function useAppearance(settings: Settings | undefined) {
       // Only affects the colour of the first paint.
     }
   }, [settings])
+
+  const theme = settings?.theme
+  useEffect(() => {
+    if (!NATIVE || !theme) return
+    const apply = () => styleSystem(theme)
+    const system = matchMedia('(prefers-color-scheme: dark)')
+    apply()
+    system.addEventListener('change', apply)
+    return () => system.removeEventListener('change', apply)
+  }, [theme])
+
+  const isPrivate = !!settings && (settings.hideInRecents || !!settings.lock)
+  const known = !!settings
+  useEffect(() => {
+    // Until the setting is known, the app starts out hidden.
+    if (NATIVE && known) void native.setPrivate({ on: isPrivate })
+  }, [known, isPrivate])
 }
 
 function Shell() {
@@ -152,12 +182,25 @@ export default function App() {
   const settings = useLiveQuery(getSettings)
   const lookup = useLoadLookup()
   useAppearance(settings)
+  const drawn = !!settings && !!lookup
+  useEffect(() => {
+    if (NATIVE && drawn) void native.ready()
+  }, [drawn])
 
   const [, setDay] = useState(todayISO)
   const [openError, setOpenError] = useState<Error>()
+  const [blocked, setBlocked] = useState(false)
+  const lock = lockStore.use()
+  const hasLock = !!settings?.lock
+  const locked = hasLock && lock !== 'open'
+  useAutoLock(hasLock && !locked, settings?.lockAfter ?? 1)
 
   useEffect(() => {
-    db.open().catch(setOpenError)
+    // Another tab still holds the previous version open; the upgrade continues once it is closed.
+    db.on('blocked', () => setBlocked(true))
+    db.open()
+      .catch(setOpenError)
+      .finally(() => setBlocked(false))
     void maintain()
     let day = todayISO()
     const resume = () => {
@@ -176,19 +219,37 @@ export default function App() {
   }, [])
 
   if (openError) throw openError
+  if (blocked)
+    return (
+      <p role="alert" className="mx-auto max-w-md p-6">
+        AruSaku sedang diperbarui, tetapi masih terbuka di tab lain. Tutup tab AruSaku yang lain untuk
+        melanjutkan.
+      </p>
+    )
   if (!settings || !lookup) return <p className="p-6 text-muted">Membuka AruSaku…</p>
 
   return (
     <SettingsContext.Provider value={settings}>
       <LookupContext.Provider value={lookup}>
-        <Shell />
-        {!settings.onboarded && (
-          <Suspense>
-            <Onboarding />
-          </Suspense>
+        {/* Locked again later: kept as it was, unseen, so nothing being typed is lost. */}
+        {(!locked || lock === 'locked') && (
+          <div className={locked ? 'invisible' : undefined} inert={locked}>
+            <Shell />
+            {!settings.onboarded && (
+              <Suspense>
+                <Onboarding />
+              </Suspense>
+            )}
+            <Overlays />
+          </div>
         )}
-        <Overlays />
-        <Shortcuts />
+        {locked ? (
+          <Suspense>
+            <LockScreen />
+          </Suspense>
+        ) : (
+          <Shortcuts />
+        )}
       </LookupContext.Provider>
     </SettingsContext.Provider>
   )

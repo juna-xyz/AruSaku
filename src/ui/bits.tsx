@@ -158,6 +158,8 @@ export function AmountInput({
             data-autofocus
             inputMode="numeric"
             autoComplete="off"
+            // Long enough for any sum typed by hand; keeps a stray paste from stalling the parser.
+            maxLength={80}
             className={`amount w-full min-w-0 bg-transparent py-2 outline-none ${size}`}
             placeholder="0"
             value={shown}
@@ -259,11 +261,13 @@ export function Toggle({
   label,
   hint,
   checked,
+  disabled,
   onChange,
 }: {
   label: string
   hint?: string
   checked: boolean
+  disabled?: boolean
   onChange: (checked: boolean) => void
 }) {
   return (
@@ -277,6 +281,7 @@ export function Toggle({
         role="switch"
         className="size-6 shrink-0 accent-primary"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
     </label>

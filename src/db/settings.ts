@@ -1,3 +1,4 @@
+import type { Envelope } from '../backup/crypto'
 import { db } from './db'
 
 /** Choices the user makes; included in backups. */
@@ -28,6 +29,15 @@ interface DeviceState {
   lastWalletId: string
   lastExpenseCategoryId: string
   lastIncomeCategoryId: string
+  /** `device`: the phone's own lock. An envelope: a marker that only the right PIN decrypts. */
+  lock: false | 'device' | Envelope
+  /** Minutes without activity before locking; 0 locks as soon as the app is left. */
+  lockAfter: number
+  lockFails: number
+  lockFailedAt: number
+  hideInRecents: boolean
+  /** When the Android banner may return: a moment, or -1 for never. */
+  promoAfter: number
 }
 
 export type Settings = Preferences & DeviceState
@@ -57,6 +67,12 @@ export const DEFAULT_SETTINGS: Settings = {
   lastWalletId: '',
   lastExpenseCategoryId: '',
   lastIncomeCategoryId: '',
+  lock: false,
+  lockAfter: 1,
+  lockFails: 0,
+  lockFailedAt: 0,
+  hideInRecents: false,
+  promoAfter: 0,
 }
 
 const between = (min: number, max: number) => (v: unknown) =>
