@@ -84,6 +84,15 @@ function GoalDetail({
       setNote('')
     }
   }
+  const removeEntry = async (id: string) => {
+    const ok = await confirm({
+      title: 'Hapus catatan ini?',
+      body: 'Catatan tabungan ini tidak bisa dikembalikan. Saldo dompet tidak berubah.',
+      confirmLabel: 'Hapus',
+      danger: true,
+    })
+    if (ok) await attempt(() => deleteGoalEntry(id), 'Catatan dihapus')
+  }
   const remove = async () => {
     onClose()
     const ok = await confirm({
@@ -143,7 +152,7 @@ function GoalDetail({
                 type="button"
                 className="btn btn-ghost btn-icon"
                 aria-label="Hapus catatan ini"
-                onClick={() => attempt(() => deleteGoalEntry(e.id), 'Catatan dihapus')}
+                onClick={() => removeEntry(e.id)}
               >
                 <Trash2 size={16} aria-hidden />
               </button>
