@@ -18,6 +18,14 @@ test('reopens, records and exports while offline, keeping data across the update
   await page.reload()
   await expect(page.getByRole('button', { name: /offline/ })).toBeVisible()
 
+  // License texts ship with the app, so they open offline; other file paths never get the app shell.
+  const licenses = await context.newPage()
+  await licenses.goto('/licenses.txt')
+  await expect(licenses.locator('body')).toContainText('SIL OPEN FONT LICENSE')
+  await expect(licenses.locator('body')).toContainText('## dexie ')
+  await expect(licenses.goto('/tidak-ada.json')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/)
+  await licenses.close()
+
   // Lazy routes and export libraries must work from the cache alone.
   await page.goto('/laporan')
   await page.getByText('Ekspor', { exact: true }).click()
