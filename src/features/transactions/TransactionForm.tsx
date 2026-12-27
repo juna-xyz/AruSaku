@@ -199,7 +199,8 @@ export default function TransactionForm({
         {type !== 'transfer' && (
           <fieldset>
             <legend className="label">Kategori</legend>
-            <div className="grid grid-cols-4 gap-1.5">
+            {/* Four a row, fewer when the phone's own text size asks for it: `ch` follows that, `rem` does not. */}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(max(calc(25%-0.3125rem),8ch),1fr))] gap-1.5 text-xs font-semibold">
               {options.map((c) => (
                 <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-1 py-1.5">
                   <input
@@ -225,25 +226,29 @@ export default function TransactionForm({
             <p className="text-sm text-muted">Buat dompet kedua di menu Dompet untuk melakukan transfer.</p>
           ))}
 
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-          <Field label="Tanggal">
-            <input
-              type="date"
-              className="input"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Jam">
-            <input
-              type="time"
-              className="input"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              required
-            />
-          </Field>
+        <div className="flex flex-wrap gap-2">
+          <div className="min-w-[14ch] grow-3 basis-0">
+            <Field label="Tanggal">
+              <input
+                type="date"
+                className="input"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </Field>
+          </div>
+          <div className="min-w-[9.5ch] grow-2 basis-0">
+            <Field label="Jam">
+              <input
+                type="time"
+                className="input"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                required
+              />
+            </Field>
+          </div>
         </div>
         <Field label="Catatan (opsional)">
           <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
@@ -265,7 +270,8 @@ export default function TransactionForm({
           </Field>
         )}
 
-        <div className="sticky bottom-0 -mx-4 bg-surface px-4 pt-2">
+        {/* Reaches to the edge itself, so the system's navigation bar never covers the button. */}
+        <div className="sticky bottom-0 -mx-4 -mb-[max(1rem,env(safe-area-inset-bottom))] bg-surface px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div aria-live="polite">
             {insufficient && (
               <p className="mb-2 text-sm font-semibold text-amber">

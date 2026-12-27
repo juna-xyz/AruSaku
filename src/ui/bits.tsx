@@ -236,7 +236,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <fieldset className="flex gap-1 rounded-xl bg-sunken p-1">
+    <fieldset className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
       <legend className="sr-only">{label}</legend>
       {options.map(([key, text]) => (
         <label

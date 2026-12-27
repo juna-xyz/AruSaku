@@ -114,10 +114,10 @@ export function BottomNav({ path }: { path: string }) {
       <Link
         to={to}
         aria-current={active ? 'page' : undefined}
-        className="flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted aria-[current=page]:text-primary"
+        className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-muted aria-[current=page]:text-primary"
       >
         <Icon size={21} aria-hidden strokeWidth={active ? 2.4 : 2} />
-        {label}
+        <span className="max-w-full truncate">{label}</span>
       </Link>
     )
   }
@@ -131,12 +131,12 @@ export function BottomNav({ path }: { path: string }) {
       <button
         type="button"
         onClick={() => openTxForm()}
-        className="flex min-h-14 flex-1 flex-col items-center justify-center text-[11px] font-bold"
+        className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center text-[11px] font-bold"
       >
         <span className="grid size-9 place-items-center rounded-full bg-primary text-on-primary">
           <Plus size={22} aria-hidden />
         </span>
-        Tambah
+        <span className="max-w-full truncate">Tambah</span>
       </button>
       {item(reports)}
       {item(more)}
