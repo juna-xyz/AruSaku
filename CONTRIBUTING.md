@@ -12,7 +12,7 @@ npm ci
 npm run dev
 ```
 
-Butuh Node.js 22.12 atau lebih baru (CI memakai versi di `.nvmrc`). Untuk test end-to-end, pasang browser
+Butuh Node.js 22.12 sampai 24 (CI dan produksi memakai 24, lihat `.nvmrc`). Untuk test end-to-end, pasang browser
 sekali saja: `npx playwright install chromium`.
 
 ## Alur kerja
