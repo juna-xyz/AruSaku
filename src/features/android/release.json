@@ -1,1 +1,8 @@
-null
+{
+  "version": "1.1.0",
+  "size": 1328094,
+  "sha256": "f95498da7e1626e2754181d8efbff3e63c6d62c7802fc0ab0fec08d387b38253",
+  "minAndroid": 8,
+  "apk": "https://github.com/juna-xyz/AruSaku/releases/download/v1.1.0/AruSaku-v1.1.0.apk",
+  "page": "https://github.com/juna-xyz/AruSaku/releases/tag/v1.1.0"
+}
