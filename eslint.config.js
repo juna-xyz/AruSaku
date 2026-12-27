@@ -16,4 +16,5 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: { 'no-console': ['error', { allow: ['warn', 'error'] }] },
   },
+  { files: ['scripts/**'], rules: { 'no-console': 'off' } },
 )

@@ -18,3 +18,4 @@ arusaku-backup*.json
 
 # Local agent/editor settings
 .claude/
+release/
