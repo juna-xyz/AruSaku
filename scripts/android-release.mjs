@@ -48,6 +48,12 @@ const PERMISSIONS = [
   'com.junaxyz.arusaku.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION',
 ]
 
+/**
+ * Phones only accept an update signed with the key they first saw. The fingerprint is public;
+ * android-keystore.sh writes it here once.
+ */
+const pinned = join(root, 'android/release-certificate.sha256')
+
 /** Everything that must be true of a public APK. Returns the lowest Android version it runs on. */
 function inspect(file) {
   const signature = read(join(tools, 'apksigner'), ['verify', '--verbose', '--print-certs', file])
@@ -61,6 +67,8 @@ function inspect(file) {
   const extra = permissions.filter((p) => !PERMISSIONS.includes(p))
   if (extra.length) fail(`izin yang tidak diharapkan: ${extra.join(', ')}`)
   const certificate = /certificate SHA-256 digest: (\w+)/.exec(signature)[1]
+  const expected = existsSync(pinned) ? readFileSync(pinned, 'utf8').trim() : fail(`${pinned} belum ada`)
+  if (certificate !== expected) fail(`kunci tanda tangan bukan milik AruSaku: ${certificate}`)
   console.log(`Sertifikat SHA-256: ${certificate}\nIzin: ${permissions.join(', ')}`)
   return Number(/(?:minSdkVersion|sdkVersion):'(\d+)'/.exec(badging)[1])
 }
@@ -80,7 +88,15 @@ function build() {
   copyFileSync(join(built, 'apk/release/app-release.apk'), join(out, apk))
   copyFileSync(join(built, 'bundle/release/app-release.aab'), join(out, aab))
   inspect(join(out, apk))
-  read(join(java, 'bin/jarsigner'), ['-verify', join(out, aab)])
+  // keytool prints the certificate of a signed archive, and says so when there is none.
+  const signer = read(join(java, 'bin/keytool'), [
+    '-J-Duser.language=en',
+    '-printcert',
+    '-jarfile',
+    join(out, aab),
+  ])
+  const digest = /SHA256: ([\w:]+)/.exec(signer)?.[1].replaceAll(':', '').toLowerCase()
+  if (digest !== readFileSync(pinned, 'utf8').trim()) fail('AAB tidak ditandatangani dengan kunci AruSaku')
   const sums = [apk, aab].map((name) => `${sha256(readFileSync(join(out, name)))}  ${name}\n`)
   writeFileSync(join(out, 'SHA256SUMS.txt'), sums.join(''))
   console.log(`\n${sums.join('')}\nSiap di ${out}`)

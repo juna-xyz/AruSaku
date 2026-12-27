@@ -26,8 +26,13 @@ export KEY_PASSWORD
   -storepass:env KEY_PASSWORD -keypass:env KEY_PASSWORD 2>/dev/null
 printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=arusaku\n' "$(basename "$key")" "$KEY_PASSWORD" >"$properties"
 
+# Public. The release script refuses anything signed with another key.
+fingerprint="$("$keytool" -J-Duser.language=en -list -v -keystore "$key" -alias arusaku -storepass:env KEY_PASSWORD |
+  sed -n 's/^.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')"
+echo "$fingerprint" >"${ARUSAKU_CERTIFICATE:-$(dirname "$0")/../android/release-certificate.sha256}"
+
 echo "Kunci dibuat di $dir"
-"$keytool" -list -v -keystore "$key" -alias arusaku -storepass:env KEY_PASSWORD | grep 'SHA256:'
+echo "Sidik jari SHA-256: $fingerprint"
 cat <<TEXT
 
 Simpan salinan KEDUA file ini di tempat aman di luar komputer ini (mis. pengelola password):
