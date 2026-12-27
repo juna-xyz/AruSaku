@@ -175,7 +175,7 @@ test.describe('keyboard shortcuts', () => {
     ]) {
       await page.keyboard.press('g')
       await page.keyboard.press(key!)
-      await expect(page).toHaveURL(new RegExp(`:\\d+${path}$`))
+      await expect(page).toHaveURL(path!)
     }
     await page.keyboard.press('/')
     await expect(search(page)).toBeFocused()
