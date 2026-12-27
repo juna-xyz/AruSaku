@@ -18,8 +18,14 @@ export function setupPwa() {
   })
   window.addEventListener('appinstalled', () => installStore.set(null))
 
+  let accepted = false
   const update = registerSW({
-    onNeedRefresh: () => updateStore.set(() => void update(true)),
+    onNeedRefresh: () =>
+      updateStore.set(() => {
+        accepted = true
+        void update(true)
+      }),
+    onNeedReload: () => (accepted ? location.reload() : updateStore.set(() => location.reload())),
     // Never cover a dialog (e.g. onboarding) with this notice.
     onOfflineReady: () => {
       if (!document.querySelector('dialog[open]')) toast('AruSaku siap dipakai offline')

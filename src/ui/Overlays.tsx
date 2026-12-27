@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Dialog } from './Dialog'
-import { confirmStore, toastStore, type ConfirmRequest } from './feedback'
+import { confirmStore, dialogStore, toastStore, type ConfirmRequest } from './feedback'
 
 function Confirm({ request }: { request: ConfirmRequest }) {
   const [typed, setTyped] = useState('')
@@ -44,12 +44,14 @@ function Confirm({ request }: { request: ConfirmRequest }) {
 export function Overlays() {
   const request = confirmStore.use()
   const toast = toastStore.use()
+  const dialogs = dialogStore.use()
   return (
     <>
       {request && <Confirm key={request.title} request={request} />}
       {/* The live region stays mounted so screen readers announce what appears inside it. */}
       <div role="status">
-        {toast && (
+        {/* With a dialog open, an error is shown by the dialog itself. */}
+        {toast && !(toast.error && dialogs) && (
           // `popover` puts the toast in the top layer; older browsers just render it in place.
           <div
             key={toast.id}

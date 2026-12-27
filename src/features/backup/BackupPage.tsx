@@ -9,7 +9,7 @@ import { setSettings } from '../../db/settings'
 import { download } from '../../export/run'
 import { todayISO } from '../../lib/date'
 import { Field, PageHeader, Toggle } from '../../ui/bits'
-import { attempt, confirm, errorMessage, toast } from '../../ui/feedback'
+import { attempt, confirm, errorMessage, toast, saveSettings } from '../../ui/feedback'
 import { BackupStatusLine } from './BackupStatusLine'
 import { ImportPanel } from './ImportPanel'
 
@@ -177,7 +177,7 @@ function Snapshots() {
           <select
             className="input"
             value={snapshotLimit}
-            onChange={(e) => setSettings({ snapshotLimit: Number(e.target.value) })}
+            onChange={(e) => saveSettings({ snapshotLimit: Number(e.target.value) })}
           >
             {[3, 5, 10].map((n) => (
               <option key={n} value={n}>

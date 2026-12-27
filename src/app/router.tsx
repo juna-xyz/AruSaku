@@ -9,7 +9,8 @@ const subscribe = (listener: () => void) => {
 }
 
 export function navigate(to: string, replace = false) {
-  history[replace ? 'replaceState' : 'pushState'](null, '', to)
+  const same = to === location.pathname + location.search
+  history[replace || same ? 'replaceState' : 'pushState'](null, '', to)
   notify()
   window.scrollTo(0, 0)
 }

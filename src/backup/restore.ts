@@ -3,9 +3,11 @@ import { db, dataTables } from '../db/db'
 import { readData, writeData, type Data } from '../db/data'
 import { defaultCategories, defaultWallets } from '../db/defaults'
 import { setSettings } from '../db/settings'
+import { todayISO } from '../lib/date'
+import { countDue } from '../domain/planning'
 import type { Transaction } from '../domain/types'
 import { TABLES } from '../domain/validate'
-import { checkReferences } from './format'
+import { checkConsistency } from './format'
 import { createSnapshot } from './snapshots'
 
 export interface ImportOptions {
@@ -43,7 +45,17 @@ function lookalikes(current: Data, incoming: Data) {
   )
 }
 
-export function previewImport(current: Data, incoming: Data) {
+/** Beyond this, schedules from a file arrive paused instead of filling the ledger on the next open. */
+export const BACKLOG_LIMIT = 5000
+
+const backlog = (data: Data, today: string) => countDue(data.recurring, today, BACKLOG_LIMIT + 1)
+
+const withoutFlood = (data: Data): Data =>
+  backlog(data, todayISO()) > BACKLOG_LIMIT
+    ? { ...data, recurring: data.recurring.map((r) => ({ ...r, active: false })) }
+    : data
+
+export function previewImport(current: Data, incoming: Data, today = todayISO()) {
   let added = 0
   let identical = 0
   let conflicts = 0
@@ -61,6 +73,7 @@ export function previewImport(current: Data, incoming: Data) {
     added,
     identical,
     conflicts,
+    backlog: backlog(incoming, today),
     lookalikes: lookalikes(current, incoming).size,
     from: dates[0],
     to: dates.at(-1),
@@ -117,10 +130,10 @@ function mergeData(current: Data, incoming: Data, options: ImportOptions): Data 
 
 /** Snapshot first, then apply in one transaction: either everything lands or nothing changes. */
 export async function applyImport(incoming: Data, options: ImportOptions, reason = 'Sebelum impor') {
-  await createSnapshot(reason)
-  await db.transaction('rw', [...dataTables(), db.settings], async () => {
-    const result = mergeData(await readData(), incoming, options)
-    checkReferences(result)
+  await db.transaction('rw', db.tables, async () => {
+    await createSnapshot(reason)
+    const result = mergeData(await readData(), withoutFlood(incoming), options)
+    checkConsistency(result)
     await writeData(result)
     await setSettings({ lastChangeAt: Date.now(), dataSince: Date.now() })
   })
@@ -128,8 +141,8 @@ export async function applyImport(incoming: Data, options: ImportOptions, reason
 
 /** Erases financial records and returns to the starting defaults. Preferences are kept. */
 export async function resetAll(removeSnapshots: boolean) {
-  if (!removeSnapshots) await createSnapshot('Sebelum hapus semua data')
-  await db.transaction('rw', [...dataTables(), db.settings, db.snapshots], async () => {
+  await db.transaction('rw', db.tables, async () => {
+    if (!removeSnapshots) await createSnapshot('Sebelum hapus semua data')
     for (const table of dataTables()) await table.clear()
     await db.categories.bulkAdd(defaultCategories())
     await db.wallets.bulkAdd(defaultWallets())

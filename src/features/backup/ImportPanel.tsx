@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { MAX_FILE_BYTES, parseBackup, PasswordRequired } from '../../backup/format'
-import { applyImport, previewImport, type ImportOptions } from '../../backup/restore'
+import { applyImport, BACKLOG_LIMIT, previewImport, type ImportOptions } from '../../backup/restore'
 import { readData, type Data } from '../../db/data'
 import { formatDate } from '../../lib/date'
 import { Field, Segmented } from '../../ui/bits'
@@ -116,8 +116,17 @@ export function ImportPanel() {
               {loaded.preview.from &&
                 ` (${formatDate(loaded.preview.from)} – ${formatDate(loaded.preview.to!)})`}
               , {loaded.preview.counts.wallets} dompet, {loaded.preview.counts.categories} kategori,{' '}
-              {loaded.preview.counts.budgets} anggaran, {loaded.preview.counts.goals} target.
+              {loaded.preview.counts.budgets} anggaran, {loaded.preview.counts.goals} target,{' '}
+              {loaded.preview.counts.goalEntries} catatan tabungan, {loaded.preview.counts.recurring} jadwal
+              berulang.
             </p>
+            {loaded.preview.backlog > 0 && (
+              <p className="text-sm font-semibold text-amber">
+                {loaded.preview.backlog > BACKLOG_LIMIT
+                  ? 'Jadwal di file ini tertunda terlalu jauh, jadi diimpor dalam keadaan dijeda.'
+                  : `Jadwal di file ini akan langsung mencatat hingga ${loaded.preview.backlog} transaksi yang sudah jatuh tempo.`}
+              </p>
+            )}
             <p className="text-sm text-muted">
               {loaded.preview.added} data baru · {loaded.preview.identical} sama persis ·{' '}
               {loaded.preview.conflicts} berbeda · {loaded.preview.lookalikes} mirip transaksi yang ada

@@ -31,6 +31,11 @@ export function AboutPage() {
           Kode sumber di GitHub
         </a>
       </p>
+      <p>
+        <a className="font-semibold text-primary underline" href="/licenses.txt" target="_blank">
+          Lisensi pustaka pihak ketiga
+        </a>
+      </p>
       <section className="text-sm text-muted">
         <h2 className="mb-1 text-ink">Lisensi MIT</h2>
         <p>Copyright (c) 2026 Juna (juna-xyz)</p>

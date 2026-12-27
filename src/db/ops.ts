@@ -76,9 +76,13 @@ export const addTransaction = (input: TxInput, repeat?: Repeat) =>
     return tx.id
   })
 
-export const updateTransaction = (id: string, input: TxInput) =>
+export const updateTransaction = (id: string, input: TxInput, seenAt?: number) =>
   mutate(async () => {
     const old = await required<Transaction>('transactions', id, 'Transaksi')
+    if (seenAt !== undefined && old.updatedAt !== seenAt)
+      throw new ValidationError(
+        'Transaksi ini sudah diubah atau dihapus di tempat lain. Tutup lalu buka lagi.',
+      )
     const next = validateRecord<Transaction>('transactions', {
       ...input,
       id,
@@ -114,7 +118,14 @@ const setDeleted = (id: string, deletedAt: number) =>
 
 export const deleteTransaction = (id: string) => setDeleted(id, Date.now())
 export const restoreTransaction = (id: string) => setDeleted(id, 0)
-export const destroyTransactions = (ids: string[]) => mutate(() => db.transactions.bulkDelete(ids))
+export const destroyTransactions = (ids: string[]) =>
+  mutate(() =>
+    db.transactions
+      .where('id')
+      .anyOf(ids)
+      .and((t) => t.deletedAt > 0)
+      .delete(),
+  )
 
 /** Removes recycle-bin entries older than 30 days. */
 export const purgeTrash = (now = Date.now()) =>
@@ -264,7 +275,11 @@ export async function runRecurring(today = todayISO()): Promise<number> {
       const due = dueOccurrences(rule, today)
       for (const { index, date } of due) {
         const occurrenceKey = `${rule.id}:${date}`
-        if (!(await db.transactions.where('occurrenceKey').equals(occurrenceKey).count())) {
+        // The key doubles as the id; an imported row may hold either one.
+        const taken =
+          (await db.transactions.get(occurrenceKey)) ||
+          (await db.transactions.where('occurrenceKey').equals(occurrenceKey).count())
+        if (!taken) {
           await db.transactions.add(
             validateRecord<Transaction>('transactions', {
               ...rule,

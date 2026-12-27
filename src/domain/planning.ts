@@ -57,3 +57,13 @@ export function dueOccurrences(rule: Recurring, today: ISODate, limit = 500) {
   }
   return due
 }
+
+/** How many transactions the active schedules would record at once, counted only up to `cap`. */
+export function countDue(rules: Recurring[], today: ISODate, cap: number) {
+  let total = 0
+  for (const rule of rules) {
+    if (total >= cap) break
+    if (rule.active) total += dueOccurrences(rule, today, cap - total).length
+  }
+  return total
+}

@@ -68,7 +68,7 @@ selalu dihitung dari saldo awal dompet dan transaksi aktif.
 
 ## Menjalankan secara lokal
 
-Butuh Node.js 22.12 atau lebih baru.
+Butuh Node.js 22.12 sampai 24.
 
 ```sh
 git clone https://github.com/juna-xyz/AruSaku.git

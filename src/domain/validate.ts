@@ -121,6 +121,9 @@ export function validateRecord<T>(table: TableName, record: unknown): T {
     if (value !== undefined) clean[key] = value
   }
   if (table === 'transactions' || table === 'recurring') checkShape(clean)
+  // One budget per category and month: another id would sit beside the real one and override it.
+  if (table === 'budgets' && clean.id !== `${clean.categoryId}:${clean.periodKey}`)
+    throw new ValidationError('Anggaran tidak valid')
   if (table === 'recurring') {
     const rule = clean as unknown as Recurring
     if (!isISODate(occurrenceDate(rule, rule.nextIndex))) throw new ValidationError('Jadwal tidak valid')

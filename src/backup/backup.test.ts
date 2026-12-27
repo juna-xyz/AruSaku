@@ -119,7 +119,62 @@ describe('restore', () => {
     await expect(applyImport({ ...data, transactions: [] }, replace)).rejects.toThrow()
     db.goals.hook('creating').unsubscribe(fail)
     expect(await readData()).toEqual(data)
-    expect(await db.snapshots.count()).toBe(1)
+    // A failed import undoes its own snapshot too, so retries cannot rotate out the good copies.
+    expect(await db.snapshots.count()).toBe(0)
+  })
+})
+
+describe('hostile files', () => {
+  const daily = (startDate: string) => ({
+    id: 'evil',
+    type: 'expense' as const,
+    amount: 1,
+    walletId: 'wallet-tunai',
+    categoryId: 'cat-makanan',
+    note: '',
+    frequency: 'daily' as const,
+    startDate,
+    nextIndex: 0,
+    active: true,
+    createdAt: 1,
+    updatedAt: 1,
+  })
+  const parsed = async (data: object) => parseBackup(await serializeBackup(data as never))
+
+  it('rejects budgets under another id, duplicate occurrences and uncountable totals', async () => {
+    const data = await seeded()
+    const budget = { id: '0', categoryId: 'cat-makanan', periodKey: '2026-01', amount: 1, updatedAt: 1 }
+    await expect(parsed({ ...data, budgets: [budget] })).rejects.toThrow('Anggaran')
+    const twice = ['a', 'b'].map((id) => ({ ...data.transactions[0]!, id, occurrenceKey: 'r:2026-01-15' }))
+    await expect(parsed({ ...data, transactions: twice })).rejects.toThrow('ganda')
+    const huge = Array.from({ length: 2300 }, (_, i) => ({
+      ...data.transactions[0]!,
+      id: `huge-${i}`,
+      occurrenceKey: undefined,
+      amount: 999_999_999_999,
+    }))
+    await expect(parsed({ ...data, transactions: huge })).rejects.toThrow('batas')
+  })
+
+  it('pauses schedules whose backlog would flood the ledger, and counts it in the preview', async () => {
+    const data = await seeded()
+    const flood = { ...data, recurring: [daily('1990-01-01')] }
+    expect(previewImport(data, flood).backlog).toBeGreaterThan(5000)
+    await applyImport(flood, replace)
+    expect((await db.recurring.get('evil'))!.active).toBe(false)
+  })
+
+  it('cannot shrink the number of snapshots kept on this device', async () => {
+    const data = await seeded()
+    await applyImport({ ...data, settings: { snapshotLimit: 1 } }, replace)
+    expect((await getSettings()).snapshotLimit).toBe(5)
+  })
+
+  it('cannot stall every schedule by taking an occurrence id', async () => {
+    const data = await seeded()
+    const squatter = { ...data.transactions[0]!, id: 'evil:2026-03-01', occurrenceKey: undefined }
+    await applyImport({ ...data, transactions: [squatter], recurring: [daily('2026-03-01')] }, replace)
+    expect(await runRecurring('2026-03-03')).toBe(2)
   })
 })
 
