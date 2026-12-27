@@ -107,18 +107,22 @@ export default function TransactionForm({
     try {
       if (editing) {
         await updateTransaction(editing.id, input)
+        onClose()
         toast('Perubahan disimpan')
-      } else {
-        const id = await addTransaction({ ...input, id: formId }, repeat ? { frequency: repeat } : undefined)
-        if (repeat) await runRecurring()
-        const label = TYPES.find(([key]) => key === type)![1]
-        const value = settings.hideBalance ? '' : ` ${formatIDR(amount)}`
-        const alert = type === 'expense' ? await budgetAlert(input.categoryId!, date, amount) : ''
-        toast(`${label}${value} disimpan.${alert}`, {
-          action: { label: 'Urungkan', run: () => attempt(() => undoAdd(id), 'Transaksi dibatalkan') },
-        })
+        return
       }
+      const id = await addTransaction({ ...input, id: formId }, repeat ? { frequency: repeat } : undefined)
+      // Close as soon as the commit succeeds; what follows must not delay the user.
       onClose()
+      const label = TYPES.find(([key]) => key === type)![1]
+      const value = settings.hideBalance ? '' : ` ${formatIDR(amount)}`
+      const action = { label: 'Urungkan', run: () => attempt(() => undoAdd(id), 'Transaksi dibatalkan') }
+      toast(`${label}${value} disimpan.`, { action })
+      await attempt(async () => {
+        if (repeat) await runRecurring()
+        const alert = type === 'expense' ? await budgetAlert(input.categoryId!, date, amount) : ''
+        if (alert) toast(`${label}${value} disimpan.${alert}`, { action })
+      })
     } catch (cause) {
       saving.current = false
       setError(errorMessage(cause))

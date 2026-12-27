@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { autoSnapshot } from '../backup/snapshots'
-import { SettingsContext } from '../db/hooks'
+import { LookupContext, SettingsContext, useLoadLookup } from '../db/hooks'
 import { purgeTrash, runRecurring } from '../db/ops'
 import { getSettings, type Settings } from '../db/settings'
 import Dashboard from '../features/dashboard/Dashboard'
@@ -139,6 +139,7 @@ function Shell() {
 
 export default function App() {
   const settings = useLiveQuery(getSettings)
+  const lookup = useLoadLookup()
   useAppearance(settings)
 
   useEffect(() => {
@@ -148,17 +149,19 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', resume)
   }, [])
 
-  if (!settings) return <p className="p-6 text-muted">Membuka AruSaku…</p>
+  if (!settings || !lookup) return <p className="p-6 text-muted">Membuka AruSaku…</p>
 
   return (
     <SettingsContext.Provider value={settings}>
-      <Shell />
-      {!settings.onboarded && (
-        <Suspense>
-          <Onboarding />
-        </Suspense>
-      )}
-      <Overlays />
+      <LookupContext.Provider value={lookup}>
+        <Shell />
+        {!settings.onboarded && (
+          <Suspense>
+            <Onboarding />
+          </Suspense>
+        )}
+        <Overlays />
+      </LookupContext.Provider>
     </SettingsContext.Provider>
   )
 }
