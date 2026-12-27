@@ -92,6 +92,20 @@ export const updateTransaction = (id: string, input: TxInput) =>
     await db.transactions.put(next)
   })
 
+/** Reverts a just-added transaction, including the schedule it created. */
+export const undoAdd = (id: string) =>
+  mutate(async () => {
+    const tx = await required<Transaction>('transactions', id, 'Transaksi')
+    await db.transactions.delete(id)
+    if (tx.recurringId && tx.occurrenceKey === `${tx.recurringId}:${tx.date}`) {
+      const rule = await db.recurring.get(tx.recurringId)
+      if (rule?.startDate === tx.date) {
+        await db.transactions.filter((t) => t.recurringId === rule.id).delete()
+        await db.recurring.delete(rule.id)
+      }
+    }
+  })
+
 const setDeleted = (id: string, deletedAt: number) =>
   mutate(async () => {
     const changed = await db.transactions.update(id, { deletedAt, updatedAt: Date.now() })

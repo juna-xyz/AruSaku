@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -12,8 +13,14 @@ const securityHeaders = Object.fromEntries(
   vercel.headers.find((h) => h.source === '/(.*)')!.headers.map((h) => [h.key, h.value]),
 )
 
+// jsPDF lazily imports these for HTML/SVG rendering, which AruSaku never uses.
+const unused = fileURLToPath(new URL('./src/export/unused.ts', import.meta.url))
+
 export default defineConfig({
+  resolve: { alias: { html2canvas: unused, canvg: unused, dompurify: unused } },
   worker: { format: 'es' },
+  // Inlined `data:` assets would be blocked by the CSP.
+  build: { assetsInlineLimit: 0 },
   preview: { headers: securityHeaders },
   plugins: [
     react(),

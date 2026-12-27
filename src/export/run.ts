@@ -4,8 +4,7 @@ import type { ReportData } from './report'
 export type ExportKind = 'pdf' | 'xlsx' | 'csv'
 
 export function runExport(kind: ExportKind, report: ReportData): Promise<Blob> {
-  if (kind === 'csv')
-    return Promise.resolve(new Blob([toCSV(report)], { type: 'text/csv;charset=utf-8' }))
+  if (kind === 'csv') return Promise.resolve(new Blob([toCSV(report)], { type: 'text/csv;charset=utf-8' }))
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     const fail = () => {

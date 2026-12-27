@@ -1,6 +1,7 @@
 /** Import preview, merge planning, and the transactional restore. */
 import { db, dataTables } from '../db/db'
 import { readData, writeData, type Data } from '../db/data'
+import { defaultCategories, defaultWallets } from '../db/defaults'
 import { setSettings } from '../db/settings'
 import type { Transaction } from '../domain/types'
 import { TABLES } from '../domain/validate'
@@ -32,7 +33,9 @@ function lookalikes(current: Data, incoming: Data) {
   const seen = new Set(current.transactions.filter((t) => !t.deletedAt).map(signature))
   return new Set(
     incoming.transactions
-      .filter((t) => !ids.has(t.id) && (keys.has(t.occurrenceKey) || (!t.deletedAt && seen.has(signature(t)))))
+      .filter(
+        (t) => !ids.has(t.id) && (keys.has(t.occurrenceKey) || (!t.deletedAt && seen.has(signature(t)))),
+      )
       .map((t) => t.id),
   )
 }
@@ -98,5 +101,26 @@ export async function applyImport(incoming: Data, options: ImportOptions, reason
     checkReferences(result)
     await writeData(result)
     await setSettings({ lastChangeAt: Date.now(), dataSince: Date.now() })
+  })
+}
+
+/** Erases financial records and returns to the starting defaults. Preferences are kept. */
+export async function resetAll(removeSnapshots: boolean) {
+  if (!removeSnapshots) await createSnapshot('Sebelum hapus semua data')
+  await db.transaction('rw', [...dataTables(), db.settings, db.snapshots], async () => {
+    for (const table of dataTables()) await table.clear()
+    await db.categories.bulkAdd(defaultCategories())
+    await db.wallets.bulkAdd(defaultWallets())
+    if (removeSnapshots) await db.snapshots.clear()
+    await setSettings({
+      dataSince: 0,
+      lastChangeAt: 0,
+      lastBackupAt: 0,
+      remindedAt: 0,
+      lastSnapshotAt: 0,
+      lastWalletId: '',
+      lastExpenseCategoryId: '',
+      lastIncomeCategoryId: '',
+    })
   })
 }

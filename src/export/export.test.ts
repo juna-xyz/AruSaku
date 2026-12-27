@@ -53,9 +53,7 @@ describe('report', () => {
       closing: 1_490_000,
     })
     expect(report.rows).toHaveLength(3)
-    expect(report.budgets).toEqual([
-      { month: '2026-01', category: 'Makanan', limit: 50_000, spent: 10_000 },
-    ])
+    expect(report.budgets).toEqual([{ month: '2026-01', category: 'Makanan', limit: 50_000, spent: 10_000 }])
   })
   it('applies wallet and category filters', () => {
     expect(buildReport(data, { ...january, walletId: 'bank' }, '2026-02-02')).toMatchObject({

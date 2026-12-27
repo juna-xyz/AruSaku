@@ -7,9 +7,7 @@ type Cell = Record<string, unknown> | string | null
 
 const bold = (value: string): Cell => ({ value, fontWeight: 'bold' })
 const money = (value: number, formula?: string): Cell =>
-  formula
-    ? { type: 'Formula', value: formula, format: RUPIAH }
-    : { type: Number, value, format: RUPIAH }
+  formula ? { type: 'Formula', value: formula, format: RUPIAH } : { type: Number, value, format: RUPIAH }
 const int = (value: number): Cell => ({ type: Number, value, format: '#,##0' })
 const date = (iso: string): Cell => {
   const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number)

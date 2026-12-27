@@ -44,8 +44,14 @@ export function buildReport(data: Data, filter: ReportFilter, today: ISODate) {
   const flows = selected.filter((t) => t.type !== 'transfer')
   const totals = summarize(flows)
 
-  const before = walletBalances(data.wallets, active.filter((t) => t.date < start))
-  const after = walletBalances(data.wallets, active.filter((t) => t.date <= end))
+  const before = walletBalances(
+    data.wallets,
+    active.filter((t) => t.date < start),
+  )
+  const after = walletBalances(
+    data.wallets,
+    active.filter((t) => t.date <= end),
+  )
   const balanceOf = (map: Map<string, number>) => sum(wallets.map((w) => map.get(w.id) ?? 0))
 
   const walletRows = wallets.map((w) => {

@@ -31,9 +31,19 @@ function header(doc: jsPDF, report: ReportData) {
     MARGIN + 3.3,
     22,
   )
-  doc.setDrawColor(224, 168, 75).setLineWidth(1).line(MARGIN + 3.8, 20, MARGIN + 10, 19)
-  doc.setTextColor(...INK).setFont('helvetica', 'bold').setFontSize(16).text('AruSaku', MARGIN + 17, 18)
-  doc.setFont('helvetica', 'normal').setFontSize(10).setTextColor(...MUTED)
+  doc
+    .setDrawColor(224, 168, 75)
+    .setLineWidth(1)
+    .line(MARGIN + 3.8, 20, MARGIN + 10, 19)
+  doc
+    .setTextColor(...INK)
+    .setFont('helvetica', 'bold')
+    .setFontSize(16)
+    .text('AruSaku', MARGIN + 17, 18)
+  doc
+    .setFont('helvetica', 'normal')
+    .setFontSize(10)
+    .setTextColor(...MUTED)
   doc.text('Laporan Keuangan', MARGIN + 17, 23.5)
   const right = 210 - MARGIN
   doc.text(printable(report.periodLabel), right, 17, { align: 'right' })
@@ -48,7 +58,11 @@ function room(doc: jsPDF, y: number, height: number) {
 }
 
 function title(doc: jsPDF, text: string, y: number) {
-  doc.setTextColor(...INK).setFont('helvetica', 'bold').setFontSize(11).text(text, MARGIN, y)
+  doc
+    .setTextColor(...INK)
+    .setFont('helvetica', 'bold')
+    .setFontSize(11)
+    .text(text, MARGIN, y)
   doc.setFont('helvetica', 'normal').setFontSize(8.5)
   return y + 5
 }
@@ -97,7 +111,10 @@ function trendChart(doc: jsPDF, report: ReportData, y: number) {
     doc.setFillColor(...DANGER).rect(x, base - (b.expense / max) * 30, bar, (b.expense / max) * 30, 'F')
     if (i % every === 0) doc.text(printable(b.label), x, base + 4, { align: 'center' })
   })
-  doc.setDrawColor(220, 214, 198).setLineWidth(0.2).line(MARGIN, base, 210 - MARGIN, base)
+  doc
+    .setDrawColor(220, 214, 198)
+    .setLineWidth(0.2)
+    .line(MARGIN, base, 210 - MARGIN, base)
   return base + 12
 }
 
@@ -162,7 +179,11 @@ export function buildPdf(report: ReportData): jsPDF {
 
   const pages = doc.getNumberOfPages()
   for (let page = 1; page <= pages; page++) {
-    doc.setPage(page).setFont('helvetica', 'normal').setFontSize(8).setTextColor(...MUTED)
+    doc
+      .setPage(page)
+      .setFont('helvetica', 'normal')
+      .setFontSize(8)
+      .setTextColor(...MUTED)
     doc.text(`Dibuat ${formatDate(report.generatedOn)} dengan AruSaku`, MARGIN, 290)
     doc.text(`Halaman ${page} dari ${pages}`, 210 - MARGIN, 290, { align: 'right' })
   }

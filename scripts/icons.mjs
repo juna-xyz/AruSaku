@@ -19,7 +19,9 @@ const browser = await chromium.launch()
 const page = await browser.newPage()
 for (const [name, source, size] of out) {
   await page.setViewportSize({ width: size, height: size })
-  await page.setContent(`<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${source}`)
+  await page.setContent(
+    `<style>body{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${source}`,
+  )
   await page.screenshot({
     path: new URL(`../public/${name}`, import.meta.url).pathname,
     omitBackground: true,

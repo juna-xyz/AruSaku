@@ -1,0 +1,31 @@
+/** Service worker registration, update prompt, and the install prompt. */
+import { registerSW } from 'virtual:pwa-register'
+import { toast } from '../ui/feedback'
+import { createStore } from '../ui/store'
+
+export interface InstallPrompt extends Event {
+  prompt: () => Promise<void>
+}
+
+export const installStore = createStore<InstallPrompt | null>(null)
+/** Set when a new version is waiting; calling it activates the version and reloads. */
+export const updateStore = createStore<(() => void) | null>(null)
+
+export function setupPwa() {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault()
+    installStore.set(event as InstallPrompt)
+  })
+  window.addEventListener('appinstalled', () => installStore.set(null))
+
+  const update = registerSW({
+    onNeedRefresh: () => updateStore.set(() => void update(true)),
+    onOfflineReady: () => toast('AruSaku siap dipakai offline'),
+    onRegisteredSW: (_url, registration) => {
+      // Check on return to the app instead of polling.
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && navigator.onLine) void registration?.update().catch(() => {})
+      })
+    },
+  })
+}
