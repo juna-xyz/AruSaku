@@ -1,0 +1,63 @@
+import groovy.json.JsonSlurper
+
+apply plugin: 'com.android.application'
+
+// The signing key never lives in the repository; see docs/ANDROID.md.
+def signingFile = file(System.getenv('ARUSAKU_SIGNING') ?: "${System.getProperty('user.home')}/.config/arusaku/signing.properties")
+def signingKeys = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signingKeys.load(it) }
+
+android {
+    namespace = 'com.junaxyz.arusaku'
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId 'com.junaxyz.arusaku'
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        // Must go up with every published release, otherwise Android refuses the update.
+        versionCode 1
+        versionName new JsonSlurper().parse(file('../../package.json')).version
+        androidResources {
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+            localeFilters += ['in', 'en']
+        }
+    }
+    signingConfigs {
+        if (signingKeys) {
+            release {
+                storeFile signingFile.toPath().resolveSibling(signingKeys.storeFile).toFile()
+                storePassword signingKeys.storePassword
+                keyAlias signingKeys.keyAlias
+                keyPassword signingKeys.keyPassword ?: signingKeys.storePassword
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            // Installs next to the real app, so testing never touches its data.
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig signingConfigs.findByName('release')
+        }
+    }
+    lint {
+        // Versions follow Capacitor's own template; Dependabot and npm decide when they move.
+        disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'
+        warningsAsErrors true
+        checkDependencies false
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.biometric:biometric:$androidxBiometricVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'

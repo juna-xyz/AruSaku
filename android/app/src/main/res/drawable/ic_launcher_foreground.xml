@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark from public/favicon.svg, inside the area every launcher shape keeps visible. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group
+        android:pivotX="256"
+        android:pivotY="256"
+        android:scaleX="0.6"
+        android:scaleY="0.6">
+        <path
+            android:pathData="M132,380 L256,128 L380,380"
+            android:strokeWidth="54"
+            android:strokeColor="#FFFDF7"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M148,312 c62,-44 118,36 232,-40"
+            android:strokeWidth="42"
+            android:strokeColor="#E0A84B"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
