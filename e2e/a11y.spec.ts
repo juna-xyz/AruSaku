@@ -55,6 +55,7 @@ test('quick entry works with the keyboard alone', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Total saldo' })).toContainText('45.000')
   await page.getByRole('button', { name: 'Tambah', exact: true }).focus()
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })

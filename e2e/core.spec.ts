@@ -109,6 +109,8 @@ test('hide balance, theme and routing survive a reload', async ({ page }) => {
   await expect(balance(page)).not.toContainText('12.345')
   await page.goto('/pengaturan')
   await page.getByText('Gelap', { exact: true }).click()
+  // Applied only after the preference is committed.
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('heading', { name: 'Pengaturan' })).toBeVisible()
