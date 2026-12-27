@@ -155,6 +155,11 @@ export async function importBackup(page: Page, content: string, mode: 'Gabungkan
 }
 
 export async function seed(page: Page, count = 120) {
-  await open(page, '/backup')
+  await page.goto('/backup')
+  const welcome = page.getByRole('button', { name: 'Saya Mengerti' })
+  await expect(page.getByRole('heading', { name: 'Backup & pemulihan' })).toBeAttached()
+  // Onboarding is lazy loaded; give it a moment to appear on a first visit.
+  await welcome.click({ timeout: 2000 }).catch(() => {})
+  await expect(welcome).toBeHidden()
   await importBackup(page, syntheticBackup(count), 'Ganti semua')
 }

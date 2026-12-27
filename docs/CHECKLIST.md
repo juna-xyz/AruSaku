@@ -4,8 +4,8 @@ Perbarui saat sebuah item selesai **dan diverifikasi**.
 
 - [x] 1. Inspeksi repo, bootstrap `main`, buat `dev`, temukan skill
 - [x] 2. Arsitektur dan design system
-- [ ] 3. Database dan mesin perhitungan (+ unit test)
-- [ ] 4. Fitur inti: dashboard, transaksi, dompet, kategori, anggaran, target, berulang, sampah
+- [x] 3. Database dan mesin perhitungan (+ unit test)
+- [x] 4. Fitur inti: dashboard, transaksi, dompet, kategori, anggaran, target, berulang, sampah
 - [ ] 5. Laporan, ekspor (PDF/XLSX/CSV/JSON), backup, restore, snapshot
 - [ ] 6. PWA dan offline
 - [ ] 7. Responsif dan polish interaksi

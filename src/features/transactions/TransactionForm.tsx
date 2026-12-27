@@ -190,7 +190,7 @@ export default function TransactionForm({
             <p className="text-sm text-muted">Buat dompet kedua di menu Dompet untuk melakukan transfer.</p>
           ))}
 
-        <div className="grid grid-cols-[3fr_2fr] gap-2">
+        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
           <Field label="Tanggal">
             <input
               type="date"

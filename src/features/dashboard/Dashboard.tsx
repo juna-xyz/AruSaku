@@ -126,7 +126,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
         <div className="space-y-5">
           <section className="panel" aria-labelledby="balance">
             <h2 id="balance" className="!text-sm !font-semibold text-muted">

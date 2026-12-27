@@ -101,7 +101,7 @@ export function AmountInput({
           type="button"
           className="btn shrink-0"
           onClick={() => value && onChange(parseDigits(`${value}000`))}
-          aria-label="Tambahkan tiga nol"
+          aria-label="000, tambahkan tiga nol"
         >
           000
         </button>
