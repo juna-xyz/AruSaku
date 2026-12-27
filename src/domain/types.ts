@@ -47,6 +47,11 @@ export interface Transaction extends Record_, TxFields {
   occurrenceKey?: string
 }
 
+/** A favourite: the fields of a transaction the user records often. */
+export interface Template extends Record_, TxFields {
+  name: string
+}
+
 export interface Budget {
   id: string
   /** A category id, or `*` for the overall monthly limit. */

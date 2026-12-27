@@ -91,6 +91,7 @@ const schemas = {
     endDate: optional(isISODate),
     active: flag,
   },
+  templates: { ...stamps, ...txFields, name },
 } satisfies Record<string, Record<string, Check>>
 
 export type TableName = keyof typeof schemas
@@ -120,7 +121,7 @@ export function validateRecord<T>(table: TableName, record: unknown): T {
     if (!check(value)) throw new ValidationError(`${labels[key] ?? key} tidak valid`)
     if (value !== undefined) clean[key] = value
   }
-  if (table === 'transactions' || table === 'recurring') checkShape(clean)
+  if ('walletId' in schemas[table]) checkShape(clean)
   // One budget per category and month: another id would sit beside the real one and override it.
   if (table === 'budgets' && clean.id !== `${clean.categoryId}:${clean.periodKey}`)
     throw new ValidationError('Anggaran tidak valid')

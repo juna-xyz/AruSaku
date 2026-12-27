@@ -1,6 +1,6 @@
 /** Every data mutation lives here: validated, atomic, and recorded as an unsaved change. */
 import { dueOccurrences, goalSaved, occurrenceDate, OVERALL } from '../domain/planning'
-import type { CategoryKind, Frequency, Recurring, Transaction, TxFields } from '../domain/types'
+import type { CategoryKind, Frequency, Recurring, Template, Transaction, TxFields } from '../domain/types'
 import { validateRecord, ValidationError, type TableName } from '../domain/validate'
 import { todayISO, type ISODate } from '../lib/date'
 import { db, dataTables } from './db'
@@ -159,8 +159,12 @@ export const deleteWallet = (id: string) =>
     const used =
       (await db.transactions.where('walletId').equals(id).count()) +
       (await db.transactions.where('toWalletId').equals(id).count()) +
-      (await db.recurring.filter((r) => r.walletId === id || r.toWalletId === id).count())
-    if (used) throw new ValidationError('Dompet punya riwayat. Arsipkan saja agar catatan tetap utuh.')
+      (await db.recurring.filter((r) => r.walletId === id || r.toWalletId === id).count()) +
+      (await db.templates.filter((t) => t.walletId === id || t.toWalletId === id).count())
+    if (used)
+      throw new ValidationError(
+        'Dompet punya riwayat, jadwal, atau favorit. Arsipkan saja agar catatan tetap utuh.',
+      )
     if ((await db.wallets.filter((w) => !w.archived && w.id !== id).count()) === 0)
       throw new ValidationError('Sisakan minimal satu dompet aktif')
     await db.wallets.delete(id)
@@ -186,7 +190,8 @@ export const setCategoryArchived = (id: string, archived: boolean) =>
 
 export const categoryUsage = async (id: string) =>
   (await db.transactions.where('categoryId').equals(id).count()) +
-  (await db.recurring.filter((r) => r.categoryId === id).count())
+  (await db.recurring.filter((r) => r.categoryId === id).count()) +
+  (await db.templates.filter((t) => t.categoryId === id).count())
 
 /** Deletes a category, moving its history to `moveTo` (of the same kind) first. */
 export const deleteCategory = (id: string, moveTo?: string) =>
@@ -200,6 +205,7 @@ export const deleteCategory = (id: string, moveTo?: string) =>
       const changes = { categoryId: moveTo, updatedAt: Date.now() }
       await db.transactions.where('categoryId').equals(id).modify(changes)
       await db.recurring.filter((r) => r.categoryId === id).modify(changes)
+      await db.templates.filter((t) => t.categoryId === id).modify(changes)
     }
     await db.budgets.filter((b) => b.categoryId === id).delete()
     await db.categories.delete(id)
@@ -253,6 +259,18 @@ export const deleteGoalEntry = (id: string) =>
     await db.goalEntries.delete(id)
     if (entry.amount > 0) await assertNotOverdrawn(entry.goalId)
   })
+
+// Favourites
+
+export const saveTemplate = (input: TxFields & { name: string }, id?: string) =>
+  mutate(async () => {
+    const old = id ? await required<object>('templates', id, 'Favorit') : stamp()
+    const template = validateRecord<Template>('templates', { ...old, ...input, updatedAt: Date.now() })
+    await checkReferences(template)
+    await db.templates.put(template)
+  })
+
+export const deleteTemplate = (id: string) => mutate(() => db.templates.delete(id))
 
 // Recurring
 

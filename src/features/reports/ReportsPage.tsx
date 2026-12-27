@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useLookup, useRange, useSettings } from '../../db/hooks'
+import { useLookup, useFlows, useSettings } from '../../db/hooks'
 import { averageDaily, byCategory, change, savingsRate, summarize, trend } from '../../domain/finance'
 import {
   addDays,
@@ -30,7 +30,7 @@ const percent = (value: number | null) => (value === null ? '–' : `${Math.roun
 
 function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
   const previous = comparisonRange(range, unit, todayISO())
-  const txs = useRange(previous.start, range.end)
+  const txs = useFlows(previous.start, range.end)
   const { categories } = useLookup()
   if (!txs) return <p className="py-8 text-center text-muted">Memuat…</p>
 

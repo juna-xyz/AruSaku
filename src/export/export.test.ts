@@ -38,6 +38,7 @@ const data: Data = {
   goals: [],
   goalEntries: [],
   recurring: [],
+  templates: [],
   settings: DEFAULT_PREFERENCES,
 }
 const january = { start: '2026-01-01', end: '2026-01-31' }

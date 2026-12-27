@@ -1,4 +1,13 @@
-import type { Budget, Category, Goal, GoalEntry, Recurring, Transaction, Wallet } from '../domain/types'
+import type {
+  Budget,
+  Category,
+  Goal,
+  GoalEntry,
+  Recurring,
+  Template,
+  Transaction,
+  Wallet,
+} from '../domain/types'
 import { TABLES } from '../domain/validate'
 import { db, dataTables } from './db'
 import { cleanPreferences, getSettings, setSettings, type Preferences } from './settings'
@@ -12,6 +21,7 @@ export interface Data {
   goals: Goal[]
   goalEntries: GoalEntry[]
   recurring: Recurring[]
+  templates: Template[]
   settings: Partial<Preferences>
 }
 

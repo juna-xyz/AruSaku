@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Link } from '../../app/router'
 import { shouldRemind } from '../../backup/status'
 import { db } from '../../db/db'
-import { useAll, useBalances, useLookup, useRange, useSettings } from '../../db/hooks'
+import { useAll, useBalances, useLookup, useFlows, useSettings } from '../../db/hooks'
 import { byCategory, change, summarize, trend } from '../../domain/finance'
 import { budgetProgress, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
@@ -38,7 +38,7 @@ export default function Dashboard() {
   const period = monthPeriod(addMonths(monthPeriod(today, startDay).start, offset), startDay)
   const { start: previousStart, end: previousEnd } = comparisonRange(period, 'month', today)
 
-  const history = useRange(addMonths(period.start, -5), period.end)
+  const history = useFlows(addMonths(period.start, -5), period.end)
   const balances = useBalances()
   const { categories } = useLookup()
   const budgets = useAll<Budget>('budgets')

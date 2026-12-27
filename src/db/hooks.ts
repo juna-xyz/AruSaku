@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { createContext, useContext, useMemo } from 'react'
+import { createContext, useContext, useMemo, useSyncExternalStore } from 'react'
 import { walletBalances } from '../domain/finance'
 import type { Category, Wallet } from '../domain/types'
 import type { ISODate } from '../lib/date'
 import { db } from './db'
+import { ledgerState, subscribeLedger } from './ledger'
 import { DEFAULT_SETTINGS } from './settings'
 
 export const SettingsContext = createContext(DEFAULT_SETTINGS)
@@ -13,25 +14,43 @@ export const useSettings = () => useContext(SettingsContext)
 export const useWallets = () =>
   useLiveQuery(async () => (await db.wallets.toArray()).sort((a, b) => a.createdAt - b.createdAt))
 export const useCategories = () => useLiveQuery(() => db.categories.toArray())
-export const useAll = <T>(table: 'budgets' | 'goals' | 'goalEntries' | 'recurring') =>
+export const useAll = <T>(table: 'budgets' | 'goals' | 'goalEntries' | 'recurring' | 'templates') =>
   useLiveQuery(() => db.table(table).toArray() as Promise<T[]>, [table])
 
-/** Active transactions between two dates, read through the date index. */
-export const useRange = (start: ISODate, end: ISODate) =>
-  useLiveQuery(
+/** Active transactions condensed per month, or undefined while they are first being read. */
+export function useLedger() {
+  const { ledger, error } = useSyncExternalStore(subscribeLedger, ledgerState)
+  // Caught by the error boundary, like a failed `useLiveQuery`.
+  if (error) throw error
+  return ledger
+}
+
+/** Income and expenses between two dates, added up per day and category. */
+export function useFlows(start: ISODate, end: ISODate) {
+  const ledger = useLedger()
+  return useMemo(
     () =>
-      db.transactions
-        .where('date')
-        .between(start, end, true, true)
-        .filter((t) => !t.deletedAt)
-        .toArray(),
-    [start, end],
+      ledger &&
+      [...ledger]
+        .filter(([month]) => month >= start.slice(0, 7) && month <= end.slice(0, 7))
+        .flatMap(([, { flows }]) => flows.filter((f) => f.date >= start && f.date <= end)),
+    [ledger, start, end],
   )
+}
 
 export function useBalances() {
   const wallets = useWallets()
-  const txs = useLiveQuery(() => db.transactions.where('deletedAt').equals(0).toArray())
-  return useMemo(() => wallets && txs && walletBalances(wallets, txs), [wallets, txs])
+  const ledger = useLedger()
+  return useMemo(
+    () =>
+      wallets &&
+      ledger &&
+      walletBalances(
+        wallets,
+        [...ledger.values()].flatMap((month) => month.moves),
+      ),
+    [wallets, ledger],
+  )
 }
 
 export interface Lookup {

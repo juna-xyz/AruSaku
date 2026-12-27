@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { useAll, useCategories, useRange, useSettings } from '../../db/hooks'
+import { useAll, useCategories, useFlows, useSettings } from '../../db/hooks'
 import { setBudget } from '../../db/ops'
 import { budgetProgress, effectiveBudgets, OVERALL } from '../../domain/planning'
-import type { Budget, Transaction } from '../../domain/types'
+import type { Flow } from '../../domain/condense'
+import type { Budget } from '../../domain/types'
 import { addMonths, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
 import { sum } from '../../lib/money'
 import { AmountInput, Money, PageHeader, Progress, Stepper } from '../../ui/bits'
@@ -55,7 +56,7 @@ function BudgetForm({
   )
 }
 
-const spentOn = (txs: Transaction[], categoryId: string) =>
+const spentOn = (txs: Flow[], categoryId: string) =>
   sum(
     txs
       .filter((t) => t.type === 'expense' && (categoryId === OVERALL || t.categoryId === categoryId))
@@ -67,7 +68,7 @@ export default function BudgetsPage() {
   const [offset, setOffset] = useState(0)
   const [editing, setEditing] = useState<Target | null>(null)
   const period = monthPeriod(addMonths(monthPeriod(todayISO(), monthStartDay).start, offset), monthStartDay)
-  const txs = useRange(addMonths(period.start, -5), period.end)
+  const txs = useFlows(addMonths(period.start, -5), period.end)
   const budgets = useAll<Budget>('budgets')
   const categories = useCategories()
   if (!txs || !budgets || !categories) return null

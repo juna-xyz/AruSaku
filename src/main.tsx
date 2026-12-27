@@ -4,6 +4,7 @@ import App from './app/App'
 import { ErrorBoundary } from './app/ErrorBoundary'
 import { setupPwa } from './app/pwa'
 import { db } from './db/db'
+import { startLedger } from './db/ledger'
 import './styles.css'
 
 // Another tab upgraded the database: reload so this one does not run against a stale schema.
@@ -11,6 +12,7 @@ db.on('versionchange', () => {
   db.close()
   location.reload()
 })
+startLedger()
 setupPwa()
 
 createRoot(document.getElementById('root')!).render(

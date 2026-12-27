@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type FormEvent } from 'react'
 import { serializeBackup } from '../../backup/format'
-import { createSnapshot, restoreSnapshot } from '../../backup/snapshots'
+import { createSnapshot, deleteSnapshots, restoreSnapshot } from '../../backup/snapshots'
 import { db } from '../../db/db'
 import { readData } from '../../db/data'
 import { useSettings } from '../../db/hooks'
@@ -163,7 +163,7 @@ function Snapshots() {
       confirmLabel: 'Hapus',
       danger: true,
     })
-    if (ok) await attempt(() => db.snapshots.delete(id), 'Snapshot dihapus')
+    if (ok) await attempt(() => deleteSnapshots([id]), 'Snapshot dihapus')
   }
 
   return (

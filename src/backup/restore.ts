@@ -1,6 +1,6 @@
 /** Import preview, merge planning, and the transactional restore. */
 import { db, dataTables } from '../db/db'
-import { readData, writeData, type Data } from '../db/data'
+import { writeData, type Data } from '../db/data'
 import { defaultCategories, defaultWallets } from '../db/defaults'
 import { setSettings } from '../db/settings'
 import { todayISO } from '../lib/date'
@@ -131,8 +131,7 @@ function mergeData(current: Data, incoming: Data, options: ImportOptions): Data 
 /** Snapshot first, then apply in one transaction: either everything lands or nothing changes. */
 export async function applyImport(incoming: Data, options: ImportOptions, reason = 'Sebelum impor') {
   await db.transaction('rw', db.tables, async () => {
-    await createSnapshot(reason)
-    const result = mergeData(await readData(), withoutFlood(incoming), options)
+    const result = mergeData(await createSnapshot(reason), withoutFlood(incoming), options)
     checkConsistency(result)
     await writeData(result)
     await setSettings({ lastChangeAt: Date.now(), dataSince: Date.now() })
@@ -146,7 +145,7 @@ export async function resetAll(removeSnapshots: boolean) {
     for (const table of dataTables()) await table.clear()
     await db.categories.bulkAdd(defaultCategories())
     await db.wallets.bulkAdd(defaultWallets())
-    if (removeSnapshots) await db.snapshots.clear()
+    if (removeSnapshots) await Promise.all([db.snapshots.clear(), db.snapshotData.clear()])
     await setSettings({
       dataSince: 0,
       lastChangeAt: 0,

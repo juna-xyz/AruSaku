@@ -1,7 +1,5 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState, type FormEvent } from 'react'
-import { db } from '../../db/db'
-import { useBalances, useCategories, useSettings, useWallets } from '../../db/hooks'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useBalances, useCategories, useLedger, useSettings, useWallets } from '../../db/hooks'
 import { addTransaction, runRecurring, undoAdd, updateTransaction, type TxInput } from '../../db/ops'
 import type { Frequency, Transaction, TxType } from '../../domain/types'
 import { nowTime, todayISO } from '../../lib/date'
@@ -43,12 +41,20 @@ export default function TransactionForm({
   const wallets = useWallets()
   const categories = useCategories()
   const balances = useBalances()
-  const usage = useLiveQuery(async () => {
-    const recent = await db.transactions.orderBy('[date+time]').reverse().limit(300).toArray()
+  const ledger = useLedger()
+  /** How often each category was used in the latest months, enough of them to be telling. */
+  const usage = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const t of recent) if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1)
+    let seen = 0
+    for (const month of [...(ledger?.keys() ?? [])].sort().reverse()) {
+      if (seen >= 300) break
+      for (const { categoryId, count } of ledger!.get(month)!.flows) {
+        counts.set(categoryId!, (counts.get(categoryId!) ?? 0) + count)
+        seen += count
+      }
+    }
     return counts
-  })
+  }, [ledger])
 
   const source = request.tx
   const editing = request.mode === 'edit' ? source : undefined
@@ -66,7 +72,7 @@ export default function TransactionForm({
   const [error, setError] = useState('')
   const saving = useRef(false)
 
-  if (!wallets || !categories || !usage) return null
+  if (!wallets || !categories || !ledger) return null
 
   const choices = wallets.filter(
     (w) => !w.archived || w.id === source?.walletId || w.id === source?.toWalletId,

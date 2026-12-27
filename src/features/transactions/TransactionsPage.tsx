@@ -1,9 +1,7 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import Dexie from 'dexie'
 import { SlidersHorizontal } from 'lucide-react'
-import { useDeferredValue, useState } from 'react'
-import { db } from '../../db/db'
-import { useCategories, useLookup, useWallets } from '../../db/hooks'
+import { useDeferredValue, useEffect, useState } from 'react'
+import { useCategories, useLedger, useLookup, useWallets } from '../../db/hooks'
+import { findTransactions, type Sort } from '../../db/search'
 import type { Transaction, TxType } from '../../domain/types'
 import { Empty, Field, PageHeader, Segmented } from '../../ui/bits'
 import { formatDigits } from '../../lib/money'
@@ -11,12 +9,12 @@ import { openTxForm } from './form-store'
 import { GroupedTransactions, TransactionRow } from './TransactionList'
 
 const PAGE = 50
-type Sort = 'newest' | 'oldest' | 'largest' | 'smallest'
 
 export default function TransactionsPage() {
   const wallets = useWallets()
   const categories = useCategories()
   const lookup = useLookup()
+  const ledger = useLedger()
   const [search, setSearch] = useState('')
   const [type, setType] = useState<TxType | 'all'>('all')
   const [walletId, setWalletId] = useState(() => new URLSearchParams(location.search).get('dompet') ?? '')
@@ -28,36 +26,39 @@ export default function TransactionsPage() {
   const query = useDeferredValue(search.trim().toLowerCase())
   const amountQuery = query.replace(/^rp\.?\s*/, '') || query
 
-  const rows = useLiveQuery(async () => {
+  const [rows, setRows] = useState<Transaction[]>()
+  const [failure, setFailure] = useState<Error>()
+
+  // The ledger is replaced whenever a transaction changes, so it also tells when to look again.
+  useEffect(() => {
+    if (!ledger) return
+    const named = (records: Iterable<{ id: string; name: string }>, prefix = '') =>
+      new Set([...records].filter((r) => (prefix + r.name).toLowerCase().includes(query)).map((r) => r.id))
+    const categoryHits = named(lookup.categories.values())
+    const walletHits = named(lookup.wallets.values())
+    const targetHits = named(lookup.wallets.values(), 'transfer ke ')
+    const numeric = /^[\d.,]+$/.test(amountQuery)
     const matches = (t: Transaction) =>
       !t.deletedAt &&
       (type === 'all' || t.type === type) &&
       (!walletId || t.walletId === walletId || t.toWalletId === walletId) &&
       (!categoryId || t.categoryId === categoryId) &&
       (!query ||
-        [
-          t.note,
-          lookup.categories.get(t.categoryId ?? '')?.name,
-          lookup.wallets.get(t.walletId)?.name,
-          t.toWalletId && `transfer ke ${lookup.wallets.get(t.toWalletId)?.name}`,
-        ].some((value) => value?.toLowerCase().includes(query)) ||
+        t.note.toLowerCase().includes(query) ||
+        categoryHits.has(t.categoryId ?? '') ||
+        walletHits.has(t.walletId) ||
+        targetHits.has(t.toWalletId ?? '') ||
         // "25000", "25.000" and "Rp 25.000" all find the amount.
-        [String(t.amount), formatDigits(t.amount)].some((value) => value.includes(amountQuery)))
-    const dated = db.transactions
-      .where('[date+time]')
-      .between([from || Dexie.minKey, Dexie.minKey], [to || Dexie.maxKey, Dexie.maxKey], true, true)
-    if (sort === 'newest' || sort === 'oldest') {
-      // Walks the index and stops as soon as the page is full.
-      if (sort === 'newest') dated.reverse()
-      return dated
-        .filter(matches)
-        .limit(limit + 1)
-        .toArray()
-    }
-    const all = await dated.filter(matches).toArray()
-    const direction = sort === 'largest' ? -1 : 1
-    return all.sort((a, b) => direction * (a.amount - b.amount)).slice(0, limit + 1)
-  }, [type, walletId, categoryId, from, to, sort, limit, query, lookup])
+        (numeric && (String(t.amount).includes(amountQuery) || formatDigits(t.amount).includes(amountQuery))))
+    let current = true
+    findTransactions([...ledger.keys()], { from, to, sort, limit: limit + 1 }, matches).then(
+      (found) => current && setRows(found),
+      (error: Error) => current && setFailure(error),
+    )
+    return () => void (current = false)
+  }, [ledger, type, walletId, categoryId, from, to, sort, limit, query, amountQuery, lookup])
+  // Handled by the error boundary, like any other failed read.
+  if (failure) throw failure
 
   const filters = [type !== 'all', walletId, categoryId, from, to].filter(Boolean).length
   const reset = () => {

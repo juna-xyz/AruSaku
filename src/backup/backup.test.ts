@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../db/db'
 import { readData } from '../db/data'
@@ -10,7 +11,9 @@ import {
   type TxInput,
 } from '../db/ops'
 import { getSettings, setSettings } from '../db/settings'
+import { walletBalances } from '../domain/finance'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
+import { rescueBackup } from './rescue'
 import { applyImport, previewImport } from './restore'
 import { autoSnapshot, createSnapshot, restoreSnapshot } from './snapshots'
 import { backupStatus, shouldRemind } from './status'
@@ -178,6 +181,53 @@ describe('hostile files', () => {
   })
 })
 
+describe('files made by 1.0.1', () => {
+  const file = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')
+
+  it('restores an unencrypted backup completely', async () => {
+    const data = await parseBackup(file('v1.0.1.json'))
+    await applyImport(data, replace)
+    const restored = await readData()
+    // Everything in the file, record for record; only the new, empty table is added.
+    expect({ ...restored, settings: {} }).toEqual({ ...data, settings: {} })
+    expect(data.templates).toEqual([])
+    const source = JSON.parse(file('v1.0.1.json')).data
+    for (const table of ['wallets', 'categories', 'transactions', 'budgets', 'goals', 'goalEntries'] as const)
+      expect(restored[table]).toHaveLength(source[table].length)
+    const balances = walletBalances(
+      restored.wallets,
+      restored.transactions.filter((t) => !t.deletedAt),
+    )
+    const bank = restored.wallets.find((w) => w.name === 'Bank Contoh')!.id
+    // 1.000.000 + 2.500.000 − 300.000 − 15.000; the deleted 99.000 does not count.
+    expect(balances.get(bank)).toBe(3_185_000)
+    expect(balances.get('wallet-tunai')).toBe(254_500)
+    expect((await getSettings()).monthStartDay).toBe(25)
+  })
+
+  it('opens an encrypted backup with its password only', async () => {
+    const text = file('v1.0.1-encrypted.json')
+    await expect(parseBackup(text)).rejects.toThrow(PasswordRequired)
+    await expect(parseBackup(text, 'salah-besar')).rejects.toThrow('Password salah')
+    expect(await parseBackup(text, 'rahasia-contoh')).toEqual(await parseBackup(file('v1.0.1.json')))
+  })
+})
+
+describe('rescue', () => {
+  it('turns a database that cannot be opened into a restorable backup', async () => {
+    const data = await seeded()
+    db.close()
+    const text = await rescueBackup()
+    await db.open()
+    expect((await parseBackup(text)).transactions).toEqual(data.transactions)
+  })
+
+  it('does not create a database when there is none', async () => {
+    await expect(rescueBackup('tidak-ada')).rejects.toBeTruthy()
+    expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('tidak-ada')
+  })
+})
+
 describe('snapshots and status', () => {
   it('rotates, never nests, and restores', async () => {
     await seeded()
@@ -185,7 +235,9 @@ describe('snapshots and status', () => {
     for (let i = 0; i < 5; i++) await createSnapshot(`s${i}`)
     const all = await db.snapshots.toArray()
     expect(all).toHaveLength(3)
-    expect(all.every((s) => !('snapshots' in JSON.parse(s.payload)))).toBe(true)
+    const contents = await db.snapshotData.toArray()
+    expect(contents.map((s) => s.id).sort()).toEqual(all.map((s) => s.id).sort())
+    expect(contents.every((s) => !('snapshots' in JSON.parse(s.payload)))).toBe(true)
 
     await db.transactions.clear()
     await restoreSnapshot(all[0]!.id)

@@ -65,7 +65,11 @@ export function TransactionRow({ tx, showDate }: { tx: Transaction; showDate?: b
 /** Rows grouped by day with each day's net, like a ledger. */
 export function GroupedTransactions({ rows }: { rows: Transaction[] }) {
   const days = new Map<string, Transaction[]>()
-  for (const t of rows) days.set(t.date, [...(days.get(t.date) ?? []), t])
+  for (const t of rows) {
+    const day = days.get(t.date)
+    if (day) day.push(t)
+    else days.set(t.date, [t])
+  }
   return (
     <div className="space-y-4">
       {[...days].map(([date, items]) => (
