@@ -112,6 +112,7 @@ test('the desktop sidebar is grouped and fits a 768px window', async ({ page }) 
     'Target tabungan',
     'Kategori',
     'Transaksi berulang',
+    'Favorit',
     'Backup & pemulihan',
     'Sampah',
     'Pengaturan',
@@ -124,7 +125,7 @@ test('the desktop sidebar is grouped and fits a 768px window', async ({ page }) 
 test('the mobile menu keeps every destination', async ({ page }) => {
   await open(page, '/lainnya')
   const links = page.getByRole('main').getByRole('link')
-  await expect(links).toHaveCount(10)
+  await expect(links).toHaveCount(11)
   await expect(links.last()).toHaveText('Privasi')
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
     'Kelola',
@@ -195,6 +196,8 @@ test.describe('keyboard shortcuts', () => {
     await page.getByLabel('Urutkan').blur()
     await page.keyboard.press('?')
     await expect(help(page).locator('kbd').first()).toHaveText('n')
+    // Half-way through its opening animation, the dialog has less contrast than it ends up with.
+    await help(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze()

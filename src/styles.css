@@ -51,7 +51,9 @@
   body {
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
-  :root[data-away] body {
+  /* While locked or away. Browsers make modal dialogs visible even inside something hidden. */
+  :root[data-away] :is(body, dialog, [popover]),
+  [inert] :is(dialog, [popover]) {
     visibility: hidden;
   }
   h1 {

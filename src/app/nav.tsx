@@ -76,7 +76,7 @@ export function Sidebar({ path }: { path: string }) {
       aria-label="Utama"
       className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto border-r border-line p-3 lg:flex"
     >
-      <div className="mb-3 flex items-center gap-2 px-2">
+      <div className="mb-2 flex items-center gap-2 px-2">
         <img src="/favicon.svg" alt="" width="32" height="32" />
         <span className="text-lg font-extrabold tracking-tight">AruSaku</span>
       </div>
@@ -99,7 +99,7 @@ export function Sidebar({ path }: { path: string }) {
       <ul>{[home, transactions, reports].map(link)}</ul>
       {GROUPS.map(([title, items]) => (
         <Fragment key={title}>
-          <h2 className="px-3 pt-3 pb-1 text-xs font-semibold text-muted">{title}</h2>
+          <h2 className="px-3 pt-1.5 pb-1 text-xs font-semibold text-muted">{title}</h2>
           <ul>{items.map(link)}</ul>
         </Fragment>
       ))}

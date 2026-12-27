@@ -39,8 +39,6 @@ export function errorMessage(error: unknown): string {
   const e = error as { name?: string; message?: string; inner?: { name?: string } }
   if (e?.name === 'QuotaExceededError' || e?.inner?.name === 'QuotaExceededError')
     return 'Penyimpanan perangkat penuh. Kosongkan ruang lalu coba lagi.'
-  if (e?.name === 'VersionError')
-    return 'Data ini dibuat oleh AruSaku yang lebih baru. Tutup semua tab AruSaku, lalu buka lagi agar versi terbarunya dimuat.'
   if (e?.name === 'ConstraintError') return 'Data ini sudah tersimpan.'
   // Our own messages are Indonesian; database and platform errors are not meant for readers.
   if ((e?.name === 'Error' || e?.name === 'RangeError') && e.message) return e.message

@@ -7,14 +7,11 @@ interface State {
   rescue?: string
 }
 
-/** Quota and version problems have an answer; anything else keeps its own message for a bug report. */
-const advice = (error: Error) => {
-  const text = `${error.name} ${error.message}`
-  if (/quota/i.test(text)) return 'Penyimpanan perangkat penuh. Kosongkan ruang, lalu muat ulang.'
-  if (/VersionError/.test(text))
-    return 'Data ini dibuat oleh AruSaku yang lebih baru. Tutup semua tab AruSaku, lalu buka lagi.'
-  return error.message
-}
+/** A full disk has an answer; anything else keeps its own message for a bug report. */
+const advice = (error: Error) =>
+  /quota/i.test(`${error.name} ${error.message}`)
+    ? 'Penyimpanan perangkat penuh. Kosongkan ruang, lalu muat ulang.'
+    : error.message
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { error: null }
