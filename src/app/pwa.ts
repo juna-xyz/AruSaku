@@ -1,6 +1,6 @@
 /** Service worker registration, update prompt, and the install prompt. */
 import { registerSW } from 'virtual:pwa-register'
-import { toast } from '../ui/feedback'
+import { toast, toastStore } from '../ui/feedback'
 import { createStore } from '../ui/store'
 
 export interface InstallPrompt extends Event {
@@ -26,9 +26,9 @@ export function setupPwa() {
         void update(true)
       }),
     onNeedReload: () => (accepted ? location.reload() : updateStore.set(() => location.reload())),
-    // Never cover a dialog (e.g. onboarding) with this notice.
+    // Never cover a dialog (e.g. onboarding) or the answer to something the user just did.
     onOfflineReady: () => {
-      if (!document.querySelector('dialog[open]')) toast('AruSaku siap dipakai offline')
+      if (!toastStore.get() && !document.querySelector('dialog[open]')) toast('AruSaku siap dipakai offline')
     },
     onRegisteredSW: (_url, registration) => {
       // Check on return to the app instead of polling.
