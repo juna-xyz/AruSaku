@@ -132,3 +132,94 @@ test('the mobile menu keeps every destination', async ({ page }) => {
     'Aplikasi',
   ])
 })
+
+test.describe('keyboard shortcuts', () => {
+  test.use({ viewport: { width: 1280, height: 768 }, isMobile: false, hasTouch: false })
+
+  const help = (page: Page) => page.getByRole('dialog', { name: 'Pintasan keyboard' })
+  const search = (page: Page) => page.getByLabel('Cari transaksi')
+
+  test('open the form, the search field, pages and the list of keys', async ({ page }) => {
+    await open(page)
+    const add = page.getByRole('button', { name: 'Tambah transaksi', exact: true })
+    await expect(add.locator('kbd')).toHaveText('n')
+
+    await page.keyboard.press('n')
+    const amount = page.getByLabel('Nominal', { exact: true })
+    await expect(amount).toBeFocused()
+    await expect(amount).toHaveValue('')
+    // Nothing fires behind a dialog.
+    await page.getByRole('dialog').getByRole('button', { name: 'Tutup' }).focus()
+    await page.keyboard.press('/')
+    await expect(page).toHaveURL(/\/$/)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    // The first visit loads the page on demand; the second one has it already.
+    await page.keyboard.press('/')
+    await expect(search(page)).toBeFocused()
+    await expect(search(page)).toHaveValue('')
+    await page.keyboard.type('ngab/?')
+    await expect(search(page)).toHaveValue('ngab/?')
+    await expect(page).toHaveURL(/\/transaksi$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await search(page).blur()
+    for (const [key, path] of [
+      ['b', '/'],
+      ['t', '/transaksi'],
+      ['l', '/laporan'],
+      ['a', '/anggaran'],
+      ['d', '/dompet'],
+    ]) {
+      await page.keyboard.press('g')
+      await page.keyboard.press(key!)
+      await expect(page).toHaveURL(new RegExp(`:\\d+${path}$`))
+    }
+    await page.keyboard.press('/')
+    await expect(search(page)).toBeFocused()
+
+    await search(page).blur()
+    await page.keyboard.press('Control+n')
+    await page.keyboard.press('Alt+n')
+    await page.keyboard.press('Shift+N')
+    // Mid-composition keys belong to the input method.
+    await page.evaluate(() =>
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', isComposing: true })),
+    )
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.goto('/transaksi')
+    await page.getByLabel('Urutkan').focus()
+    await page.keyboard.press('n')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.getByLabel('Urutkan').blur()
+    await page.keyboard.press('?')
+    await expect(help(page).locator('kbd').first()).toHaveText('n')
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(help(page)).toHaveCount(0)
+  })
+
+  test('can be turned off in the settings, and stays off', async ({ page }) => {
+    await open(page, '/pengaturan')
+    const toggle = page.getByRole('switch', { name: /Pintasan keyboard/ })
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await page.reload()
+    await expect(toggle).not.toBeChecked()
+    for (const key of ['n', '?', '/', 'g', 'b']) await page.keyboard.press(key)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page).toHaveURL(/\/pengaturan$/)
+    await expect(page.getByRole('navigation', { name: 'Utama' }).locator('kbd')).toHaveCount(0)
+  })
+})
+
+test('the shortcut setting is not shown on touch-only devices', async ({ page }) => {
+  await open(page, '/pengaturan')
+  await expect(page.getByRole('switch', { name: /Sembunyikan saldo/ })).toBeVisible()
+  await expect(page.getByRole('switch', { name: /Pintasan keyboard/ })).toBeHidden()
+})

@@ -141,6 +141,15 @@ export default function SettingsPage() {
             checked={settings.compactNumbers}
             onChange={(compactNumbers) => saveSettings({ compactNumbers })}
           />
+          {/* Only where there is likely to be a keyboard. */}
+          <div className="hidden any-pointer-fine:block">
+            <Toggle
+              label="Pintasan keyboard"
+              hint="Tekan ? untuk melihat daftarnya"
+              checked={settings.shortcuts}
+              onChange={(shortcuts) => saveSettings({ shortcuts })}
+            />
+          </div>
         </div>
       </section>
 

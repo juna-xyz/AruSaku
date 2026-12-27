@@ -16,6 +16,7 @@ import { ErrorBoundary } from './ErrorBoundary'
 import { BottomNav, MorePage, Sidebar } from './nav'
 import { updateStore } from './pwa'
 import { Link, navigate, usePath, useQuery } from './router'
+import { Shortcuts } from './shortcuts'
 
 const Onboarding = lazy(() => import('../features/onboarding/Onboarding'))
 
@@ -186,6 +187,7 @@ export default function App() {
           </Suspense>
         )}
         <Overlays />
+        <Shortcuts />
       </LookupContext.Provider>
     </SettingsContext.Provider>
   )

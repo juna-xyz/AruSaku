@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Fragment } from 'react'
+import { useSettings } from '../db/hooks'
 import { openTxForm } from '../features/transactions/form-store'
 import { PageHeader } from '../ui/bits'
 import { Link } from './router'
@@ -56,6 +57,7 @@ const GROUPS: [title: string, items: Item[]][] = [
 const SECONDARY = GROUPS.flatMap(([, items]) => items)
 
 export function Sidebar({ path }: { path: string }) {
+  const { shortcuts } = useSettings()
   const link = ([to, label, Icon]: Item) => (
     <li key={to}>
       <Link
@@ -76,8 +78,21 @@ export function Sidebar({ path }: { path: string }) {
         <img src="/favicon.svg" alt="" width="32" height="32" />
         <span className="text-lg font-extrabold tracking-tight">AruSaku</span>
       </div>
-      <button type="button" className="btn btn-primary mb-2" onClick={() => openTxForm()}>
+      <button
+        type="button"
+        className="btn btn-primary mb-2"
+        aria-keyshortcuts={shortcuts ? 'n' : undefined}
+        onClick={() => openTxForm()}
+      >
         <Plus size={18} aria-hidden /> Tambah transaksi
+        {shortcuts && (
+          <kbd
+            aria-hidden
+            className="hidden rounded border border-current px-1.5 font-sans text-xs any-pointer-fine:inline"
+          >
+            n
+          </kbd>
+        )}
       </button>
       <ul>{[home, transactions, reports].map(link)}</ul>
       {GROUPS.map(([title, items]) => (
