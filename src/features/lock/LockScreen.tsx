@@ -31,8 +31,24 @@ export default function LockScreen() {
   useEffect(() => {
     const dialog = ref.current!
     if (!dialog.open) dialog.showModal()
-    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
-    return () => dialog.close()
+    const focus = () => dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    focus()
+    // Work that was still running may open a dialog of its own. It stays hidden, but the browser
+    // would hand it all input, so the lock goes back on top.
+    const onTop = new MutationObserver((changes) => {
+      if (
+        !changes.some(({ target }) => target instanceof HTMLDialogElement && target !== dialog && target.open)
+      )
+        return
+      dialog.close()
+      dialog.showModal()
+      focus()
+    })
+    onTop.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
+    return () => {
+      onTop.disconnect()
+      dialog.close()
+    }
   }, [])
 
   useEffect(() => {
@@ -74,7 +90,7 @@ export default function LockScreen() {
       onCancel={(event) => event.preventDefault()}
       onKeyDown={(event) => event.key === 'Escape' && event.preventDefault()}
       // Browsers may still close a dialog on a second Escape.
-      onClose={(event) => event.currentTarget.isConnected && event.currentTarget.showModal()}
+      onClose={({ currentTarget: dialog }) => dialog.isConnected && !dialog.open && dialog.showModal()}
     >
       <div className="mx-auto flex min-h-full max-w-xs flex-col justify-center gap-4 px-4 py-10">
         <img src="/favicon.svg" alt="" width="56" height="56" />

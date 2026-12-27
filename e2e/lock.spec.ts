@@ -103,6 +103,24 @@ test('leaving locks at once when asked to, and keeps what was being typed', asyn
   await expect(page.getByLabel('Nominal', { exact: true })).toHaveValue('12.345')
 })
 
+test('a dialog that opens behind the lock does not take its place', async ({ page }) => {
+  await open(page)
+  await turnOn(page)
+  await page.reload()
+  const lock = lockScreen(page)
+  await expect(lock).toBeVisible()
+  await page.evaluate(() => {
+    const late = document.createElement('dialog')
+    late.textContent = 'Terlambat'
+    document.body.append(late)
+    late.showModal()
+  })
+  await lock.getByLabel('PIN').click()
+  await page.keyboard.type(PIN)
+  await page.keyboard.press('Enter')
+  await expect(lock).toBeHidden()
+})
+
 test('turning the lock off needs the PIN', async ({ page }) => {
   await open(page)
   await turnOn(page)
