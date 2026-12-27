@@ -34,6 +34,6 @@ Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
 - [x] 11. Uji emulator: instal, buka, resume, force-stop, file, upgrade, persistensi
 - [x] 12. Audit akhir: rekayasa, privasi, dependency, performa, a11y, impeccable
 - [x] 13. Dokumentasi
-- [ ] 14. PR, CI, merge, verifikasi `main`
-- [ ] 15. APK bertanda tangan, GitHub Release, checksum
+- [x] 14. PR, CI, merge, verifikasi `main`
+- [x] 15. APK bertanda tangan, GitHub Release, checksum
 - [ ] 16. Deploy Vercel, verifikasi produksi, samakan `dev`
