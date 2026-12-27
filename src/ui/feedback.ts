@@ -34,7 +34,9 @@ export function errorMessage(error: unknown): string {
   if (e?.name === 'QuotaExceededError' || e?.inner?.name === 'QuotaExceededError')
     return 'Penyimpanan perangkat penuh. Kosongkan ruang lalu coba lagi.'
   if (e?.name === 'ConstraintError') return 'Data ini sudah tersimpan.'
-  return e?.message || 'Terjadi kesalahan'
+  // Our own messages are Indonesian; database and platform errors are not meant for readers.
+  if ((e?.name === 'Error' || e?.name === 'RangeError') && e.message) return e.message
+  return 'Terjadi kesalahan. Data tidak diubah; coba muat ulang aplikasi.'
 }
 
 /** Runs a write; success is only reported after it has committed. */
