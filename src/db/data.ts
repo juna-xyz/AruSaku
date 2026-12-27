@@ -1,0 +1,32 @@
+import type { Budget, Category, Goal, GoalEntry, Recurring, Transaction, Wallet } from '../domain/types'
+import { TABLES } from '../domain/validate'
+import { db, dataTables } from './db'
+import { cleanPreferences, getSettings, setSettings, type Preferences } from './settings'
+
+/** Everything the user owns: the shape of a backup and of a snapshot. */
+export interface Data {
+  wallets: Wallet[]
+  categories: Category[]
+  transactions: Transaction[]
+  budgets: Budget[]
+  goals: Goal[]
+  goalEntries: GoalEntry[]
+  recurring: Recurring[]
+  settings: Partial<Preferences>
+}
+
+/** A consistent read of all tables. */
+export const readData = (): Promise<Data> =>
+  db.transaction('r', [...dataTables(), db.settings], async () => {
+    const tables = await Promise.all(TABLES.map(async (name) => [name, await db.table(name).toArray()]))
+    return { ...Object.fromEntries(tables), settings: cleanPreferences(await getSettings()) } as Data
+  })
+
+/** Replaces all data. Call only inside a `rw` transaction so a failure rolls everything back. */
+export async function writeData(data: Data) {
+  for (const name of TABLES) {
+    await db.table(name).clear()
+    await db.table(name).bulkAdd(data[name])
+  }
+  await setSettings(cleanPreferences(data.settings))
+}
