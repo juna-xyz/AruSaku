@@ -82,6 +82,13 @@ test('budgets warn, goals earmark, and recurring entries are not duplicated', as
   await page.getByLabel('Jumlah', { exact: true }).fill('250000')
   await page.getByRole('button', { name: 'Setor ke target' }).click()
   await expect(page.getByRole('dialog', { name: 'Sepeda' })).toContainText('250.000')
+  // Deleting a savings entry asks first, on top of the open target.
+  await page.getByRole('button', { name: 'Hapus catatan ini' }).click()
+  await page
+    .getByRole('dialog', { name: 'Hapus catatan ini?' })
+    .getByRole('button', { name: 'Batal' })
+    .click()
+  await expect(page.getByRole('dialog', { name: 'Sepeda' })).toContainText('250.000')
 
   await page.goto('/')
   await expect(balance(page)).toContainText('85.000')
