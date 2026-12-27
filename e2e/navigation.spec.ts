@@ -97,3 +97,38 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target.join(' ')}`)).toEqual([])
   })
 }
+
+test('the desktop sidebar is grouped and fits a 768px window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 768 })
+  await open(page, '/dompet')
+  const nav = page.getByRole('navigation', { name: 'Utama' })
+  await expect(nav.getByRole('heading')).toHaveText(['Kelola', 'Data', 'Aplikasi'])
+  await expect(nav.getByRole('link')).toHaveText([
+    'Beranda',
+    'Transaksi',
+    'Laporan',
+    'Dompet',
+    'Anggaran',
+    'Target tabungan',
+    'Kategori',
+    'Transaksi berulang',
+    'Backup & pemulihan',
+    'Sampah',
+    'Pengaturan',
+    'Tentang',
+  ])
+  await expect(nav.getByRole('link', { name: 'Dompet' })).toHaveAttribute('aria-current', 'page')
+  expect(await nav.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0)
+})
+
+test('the mobile menu keeps every destination', async ({ page }) => {
+  await open(page, '/lainnya')
+  const links = page.getByRole('main').getByRole('link')
+  await expect(links).toHaveCount(10)
+  await expect(links.last()).toHaveText('Privasi')
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
+    'Kelola',
+    'Data',
+    'Aplikasi',
+  ])
+})
