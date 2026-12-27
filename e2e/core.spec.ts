@@ -130,7 +130,12 @@ test('hide balance, theme and routing survive a reload', async ({ page }) => {
 })
 
 test('deep links and unknown paths never leave a blank screen', async ({ page }) => {
-  await open(page, '/tambah')
+  await page.goto('/tambah')
+  const welcome = page.getByRole('button', { name: 'Saya Mengerti' })
+  await expect(welcome).toBeVisible()
+  // The form waits for the welcome instead of opening over it.
+  await expect(page.locator('dialog[open]')).toHaveCount(1)
+  await welcome.click()
   await expect(form(page)).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
   await page.goto('/tidak-ada')

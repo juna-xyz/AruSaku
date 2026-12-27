@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { autoSnapshot, dailyCopy } from '../backup/snapshots'
 import { db } from '../db/db'
 import { todayISO } from '../lib/date'
-import { LookupContext, SettingsContext, useLoadLookup } from '../db/hooks'
+import { LookupContext, SettingsContext, useLoadLookup, useSettings } from '../db/hooks'
 import { purgeTrash, runRecurring } from '../db/ops'
 import { getSettings, type Settings } from '../db/settings'
 import Dashboard from '../features/dashboard/Dashboard'
@@ -124,6 +124,7 @@ function Shell() {
   const query = useQuery()
   const form = txFormStore.use()
   const update = updateStore.use()
+  const { onboarded } = useSettings()
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
   const [title, Page] = PAGES[path] ?? ['Tidak ditemukan', NotFound]
@@ -171,7 +172,8 @@ function Shell() {
         </ErrorBoundary>
       </main>
       <BottomNav path={path} />
-      {form && <TransactionForm request={form} onClose={() => txFormStore.set(null)} />}
+      {/* Opened by link on a first visit, it waits for the welcome instead of covering it. */}
+      {form && onboarded && <TransactionForm request={form} onClose={() => txFormStore.set(null)} />}
       <TransactionActions />
     </div>
   )
