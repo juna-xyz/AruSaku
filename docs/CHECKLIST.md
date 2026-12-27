@@ -10,8 +10,8 @@ Perbarui saat sebuah item selesai **dan diverifikasi**.
 - [x] 6. PWA dan offline
 - [x] 7. Responsif dan polish interaksi
 - [x] 8. Optimasi performa (100 / 1.000 / 10.000 transaksi)
-- [ ] 9. Test otomatis dan audit (fungsi, finansial, data, performa, a11y, keamanan, ponytail, impeccable)
-- [ ] 10. Dokumentasi
+- [x] 9. Test otomatis dan audit (fungsi, finansial, data, performa, a11y, keamanan, ponytail, impeccable)
+- [x] 10. Dokumentasi
 - [ ] 11. PR, CI, merge
 - [ ] 12. Verifikasi pasca-merge dan deploy Vercel
 - [ ] 13. Verifikasi produksi dan laporan akhir
