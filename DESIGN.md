@@ -36,11 +36,16 @@ Skala 12 / 14 / 16 / 18 / 22 px, saldo `clamp(28px, 9vw, 40px)`. Tanpa serif, ta
 - Daftar memakai pembatas garis, bukan kartu bertumpuk. Panel hanya untuk ringkasan saldo.
 - Tombol minimal 44px, tekan = `scale(.98)`. Label selalu di atas input, error di bawahnya.
 - Empty state menjelaskan langkah berikutnya dengan satu tombol.
+- Grafik adalah kontrol: batang bisa dipilih dengan ketukan atau panah, rinciannya tampil sebagai teks di bawah
+  grafik dengan tinggi tetap, bukan tooltip melayang.
+- Ajakan mengunduh aplikasi Android hanya satu panel di akhir Beranda, bisa ditunda atau dimatikan.
 
 ## 5. Layout
 
 Mobile: satu kolom, bottom nav 5 item dengan "Tambah" di tengah, safe area dihormati.
-Desktop ≥ 900px: sidebar ringkas, dashboard dua kolom asimetris, konten maks 1080px.
+Aplikasi Android: konten sampai ke tepi layar, bilah sistem mengikuti tema. Ukuran teks sistem dihormati sampai 2×;
+lebar minimum yang harus ikut membesar memakai `ch`, karena `rem` tidak mengikuti setelan itu di WebView.
+Desktop ≥ 900px: sidebar ringkas berkelompok, dashboard dua kolom asimetris, konten maks 1080px.
 
 ## 6. Motion
 

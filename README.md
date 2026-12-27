@@ -7,8 +7,8 @@
 **Coba langsung: <https://arusaku-gamma.vercel.app>**
 
 AruSaku adalah aplikasi pencatat keuangan pribadi untuk pelajar, mahasiswa, dan siapa saja yang ingin tahu
-arus uangnya tanpa membuat akun. Aplikasi berupa PWA yang berjalan sepenuhnya di browser: data tersimpan di
-perangkatmu dan tidak dikirim ke mana pun.
+arus uangnya tanpa membuat akun. Tersedia sebagai PWA di browser dan sebagai aplikasi Android: data tersimpan
+di perangkatmu dan tidak dikirim ke mana pun.
 
 <p>
   <img src="docs/screenshots/beranda-light.png" alt="Beranda dengan total saldo dan pengeluaran per kategori" width="240" />
@@ -23,18 +23,22 @@ _Semua angka pada screenshot adalah data sintetis._
 
 ## Fitur
 
-- **Transaksi:** pemasukan, pengeluaran, transfer; ubah, duplikat, hapus, urungkan; cari, urutkan, filter.
+- **Transaksi:** pemasukan, pengeluaran, transfer; ubah, duplikat, hapus, urungkan; cari, urutkan, filter;
+  kalkulator di kolom nominal; favorit untuk catatan yang sering dibuat.
 - **Berulang:** harian, mingguan, bulanan, tahunan; jadwal bisa diubah, dijeda, atau dihapus. Yang
   terlewat dibuat saat aplikasi dibuka lagi, tanpa duplikat.
 - **Dompet dan kategori:** saldo awal, ikon, warna, arsip; kategori bisa dipindahkan sebelum dihapus.
-- **Anggaran:** batas total dan per kategori, peringatan saat mendekati dan melewati batas, riwayat.
+- **Anggaran:** batas total dan per kategori, peringatan saat mendekati dan melewati batas, riwayat,
+  dan jatah harian dari sisa anggaran.
 - **Target tabungan:** menandai uang yang sudah ada di dompet, sehingga tidak terhitung dua kali.
 - **Beranda dan laporan:** harian sampai tahunan atau rentang bebas, perbandingan periode sebelumnya, rasio
   tabungan, awal bulan bisa disesuaikan dengan tanggal gajian.
 - **Ekspor:** PDF siap cetak, Excel (`.xlsx`), CSV, dan backup JSON.
-- **Pemulihan:** backup berpassword opsional, pratinjau sebelum impor, gabung atau ganti, snapshot lokal,
-  Sampah 30 hari.
-- **PWA:** bisa dipasang, dipakai offline, mode terang/gelap, dan mode ringan untuk perangkat lambat.
+- **Pemulihan:** backup berpassword opsional, pemeriksaan file tanpa mengubah data, pratinjau sebelum impor,
+  gabung atau ganti, snapshot lokal, Sampah 30 hari.
+- **Kunci aplikasi:** biometrik atau kunci layar di Android, PIN di web ([batasannya](SECURITY.md)).
+- **PWA:** bisa dipasang, dipakai offline, mode terang/gelap, mode ringan untuk perangkat lambat, dan pintasan
+  keyboard (tekan `?`).
 
 ## Teknologi
 
@@ -44,6 +48,7 @@ _Semua angka pada screenshot adalah data sintetis._
 | Build    | Vite 8, vite-plugin-pwa (Workbox)         | Pemecahan kode per halaman, precache untuk luring |
 | Data     | Dexie 4 di atas IndexedDB                 | Transaksi atomik, index, migrasi                  |
 | Ekspor   | jsPDF + AutoTable, write-excel-file       | Dimuat hanya saat diminta, dijalankan di worker   |
+| Android  | Capacitor 9, satu plugin Java kecil       | Kode web yang sama, tanpa izin internet           |
 | Enkripsi | Web Crypto (PBKDF2, AES-256-GCM)          | Bawaan browser, tanpa kripto buatan sendiri       |
 | Test     | Vitest, fake-indexeddb, Playwright, axe   | Unit, integrasi, end-to-end, aksesibilitas        |
 
@@ -59,6 +64,7 @@ src/db         skema Dexie dan semua operasi tulis (ops.ts)
 src/backup     format backup, enkripsi, restore, snapshot
 src/export     laporan, CSV, XLSX, PDF, worker
 src/features   halaman per fitur
+src/native     jembatan ke plugin Android (android/ berisi proyek Gradle)
 src/ui         komponen bersama
 src/app        shell, router, registrasi service worker
 ```
@@ -86,12 +92,18 @@ npm run dev
 | `npm test`                        | Unit dan integration test                     |
 | `npm run e2e`                     | Playwright terhadap build (`build` dulu)      |
 | `PERF=1 npx playwright test perf` | Ukur waktu interaksi 100–10.000 transaksi     |
+| `npm run build:android`           | Siapkan isi aplikasi Android                  |
 
-Untuk e2e pertama kali: `npx playwright install chromium`.
+Untuk e2e pertama kali: `npx playwright install chromium firefox webkit`. Membangun dan merilis APK dijelaskan
+di [docs/ANDROID.md](docs/ANDROID.md).
 
 ## Memasang sebagai aplikasi
 
-- **Android (Chrome):** buka situsnya, menu ⋮, lalu “Instal aplikasi” atau “Tambahkan ke layar utama”.
+- **Android, aplikasi (APK):** unduh dari [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases) atau
+  dari halaman [Android](https://arusaku-gamma.vercel.app/android) di situs. Butuh Android 8.0 ke atas dengan
+  Android System WebView 123+. Penyimpanannya terpisah dari versi web; lihat
+  [cara pindah](docs/ANDROID.md#pindah-dari-versi-web).
+- **Android (Chrome), PWA:** buka situsnya, menu ⋮, lalu “Instal aplikasi” atau “Tambahkan ke layar utama”.
 - **iPhone/iPad (Safari):** tombol Bagikan, lalu “Tambah ke Layar Utama”.
 - **Desktop (Chrome/Edge):** ikon instal di bilah alamat.
 
@@ -125,44 +137,31 @@ Detail model keamanan ada di [SECURITY.md](SECURITY.md).
 
 ## Kompatibilitas browser
 
-Dibangun untuk Chrome dan Edge 111+, Firefox 128+, serta Safari 16.4+. Test otomatis hanya berjalan di
-Chromium (emulasi ponsel); Firefox, Safari, dan perangkat fisik belum diuji.
+Dibangun untuk Chrome dan Edge 111+, Firefox 128+, serta Safari 16.4+. Test otomatis berjalan di Chromium,
+Firefox, dan WebKit versi terbaru. Aplikasi Android diuji di emulator Android 11, 15, dan 17. Safari di iPhone,
+perangkat Android fisik, dan pembaca layar belum diuji.
 
 ## Performa
 
-Diukur pada build produksi yang disajikan lokal (`vite preview`), laptop Ryzen 7 5800H, 27 Desember 2026.
+Unduhan awal 132 KB JavaScript dan 8 KB CSS (gzip). Lighthouse mobile: Performance 98, Accessibility 100. Pada 10.000
+transaksi dengan CPU diperlambat 4×:
 
-**Unduhan awal (gzip):** JavaScript 124 KB (target < 150 KB), CSS 7 KB (target < 30 KB). Library PDF dan
-Excel baru dimuat saat diminta; seluruh aset untuk pemakaian offline sekitar 1,1 MB.
+| Interaksi                       |    1.0.1 |  1.1.0 |
+| ------------------------------- | -------: | -----: |
+| Membuka aplikasi                |   749 ms | 424 ms |
+| Simpan sampai saldo baru tampil |   562 ms |  81 ms |
+| Mencari catatan terlama         | 1.165 ms | 342 ms |
+| Mengurutkan dari terbesar       | 1.291 ms | 386 ms |
 
-**Lighthouse 13.9.1, preset mobile** (throttling simulasi, tiga kali jalan, muat pertama tanpa data):
-Performance 98, Accessibility 100, Best Practices 100, SEO 100. FCP 0,9 s, LCP 2,3 s, TBT 10 ms, CLS 0.
-Terhadap situs produksi: Performance 99–100, tiga kategori lain 100, LCP 1,7–2,0 s, CLS ≤ 0,001.
-
-**Waktu interaksi** di Chromium dengan CPU diperlambat 4×, dalam milidetik, termasuk overhead Playwright
-(`PERF=1 npx playwright test perf --workers=1`):
-
-| Interaksi           | 100 transaksi | 1.000 | 10.000 |
-| ------------------- | ------------: | ----: | -----: |
-| Membuka Beranda     |           318 |   392 |  1.122 |
-| Membuka Transaksi   |           533 |   512 |    507 |
-| Mencari             |           178 |   173 |    127 |
-| Membuka form tambah |           239 |   299 |    317 |
-| Mengetik dan simpan |           251 |   473 |  1.066 |
-| Membuka Laporan     |           416 |   434 |    630 |
-| Ekspor PDF          |           152 |   380 |  2.202 |
-| Ekspor Excel        |           126 |   233 |  1.052 |
-| Ekspor CSV          |           105 |   193 |    835 |
-
-Yang belum tercapai atau belum diukur: pada 10.000 transaksi masih ada pekerjaan sekitar 0,2 detik di thread
-utama setelah menyimpan, sehingga target INP 200 ms belum terjamin di perangkat lambat. INP lapangan dan
-perangkat Android fisik belum diukur.
+Cara mengukur, ukuran data lain, dan yang tidak membaik ada di [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Ponsel fisik
+belum diukur.
 
 ## Batasan yang diketahui
 
-- PDF memakai font bawaan, sehingga emoji dan aksara non-Latin pada catatan tampil sebagai `?`. CSV dan
-  Excel menyimpannya utuh.
-- Data di perangkat tidak dienkripsi.
+- PDF mendukung aksara Latin, Yunani, dan Kiril. Emoji dihilangkan dan aksara lain, misalnya Arab atau
+  Tionghoa, tampil sebagai `?`. CSV dan Excel menyimpannya utuh.
+- Data di perangkat tidak dienkripsi, juga saat kunci aplikasi aktif.
+- Aplikasi Android tidak memperbarui dirinya sendiri; versi baru diunduh dan dipasang manual.
 - Tidak ada sinkronisasi antar perangkat; pindah data lewat backup.
 - Transaksi berulang dibuat saat aplikasi dibuka, bukan di latar belakang.
 - Satu mata uang: Rupiah tanpa desimal.
@@ -171,8 +170,7 @@ perangkat Android fisik belum diukur.
 
 Belum dijadwalkan, dan hanya akan dikerjakan bila tidak mengorbankan prinsip lokal-dulu:
 
-- Uji pada Firefox, Safari, dan perangkat Android kelas bawah fisik.
-- Font PDF yang mendukung lebih banyak aksara.
+- Uji pada iPhone, pembaca layar, dan perangkat Android kelas bawah fisik.
 - Impor CSV dari aplikasi lain.
 
 ## Kontribusi dan alur branch

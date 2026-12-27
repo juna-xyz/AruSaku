@@ -13,7 +13,7 @@ npm run dev
 ```
 
 Butuh Node.js 22.12 sampai 24 (CI dan produksi memakai 24, lihat `.nvmrc`). Untuk test end-to-end, pasang browser
-sekali saja: `npx playwright install chromium`.
+sekali saja: `npx playwright install chromium firefox webkit`. Proyek Android: [docs/ANDROID.md](docs/ANDROID.md).
 
 ## Alur kerja
 
