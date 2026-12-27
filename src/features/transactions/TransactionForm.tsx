@@ -1,0 +1,251 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useRef, useState, type FormEvent } from 'react'
+import { db } from '../../db/db'
+import { useBalances, useCategories, useSettings, useWallets } from '../../db/hooks'
+import { addTransaction, runRecurring, undoAdd, updateTransaction, type TxInput } from '../../db/ops'
+import type { Frequency, Transaction, TxType } from '../../domain/types'
+import { nowTime, todayISO } from '../../lib/date'
+import { formatIDR } from '../../lib/money'
+import { AmountInput, Field, Segmented } from '../../ui/bits'
+import { Dialog } from '../../ui/Dialog'
+import { attempt, errorMessage, toast } from '../../ui/feedback'
+import { KeyIcon } from '../../ui/icons'
+import { budgetAlert } from '../budgets/alert'
+import type { TxFormRequest } from './form-store'
+
+const TYPES = [
+  ['expense', 'Pengeluaran'],
+  ['income', 'Pemasukan'],
+  ['transfer', 'Transfer'],
+] as const
+export const FREQUENCY_LABEL: Record<Frequency, string> = {
+  daily: 'Setiap hari',
+  weekly: 'Setiap minggu',
+  monthly: 'Setiap bulan',
+  yearly: 'Setiap tahun',
+}
+
+/** How much an existing transaction currently changes a wallet. */
+const effect = (tx: Transaction | undefined, walletId: string) => {
+  if (!tx || tx.deletedAt) return 0
+  if (tx.walletId === walletId) return tx.type === 'income' ? tx.amount : -tx.amount
+  return tx.toWalletId === walletId ? tx.amount : 0
+}
+
+export default function TransactionForm({
+  request,
+  onClose,
+}: {
+  request: TxFormRequest
+  onClose: () => void
+}) {
+  const settings = useSettings()
+  const wallets = useWallets()
+  const categories = useCategories()
+  const balances = useBalances()
+  const usage = useLiveQuery(async () => {
+    const recent = await db.transactions.orderBy('[date+time]').reverse().limit(300).toArray()
+    const counts = new Map<string, number>()
+    for (const t of recent) if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1)
+    return counts
+  })
+
+  const source = request.tx
+  const editing = request.mode === 'edit' ? source : undefined
+  // One id per opened form, so a double submit cannot create two records.
+  const [formId] = useState(() => crypto.randomUUID())
+  const [type, setType] = useState<TxType>(source?.type ?? request.type ?? 'expense')
+  const [amount, setAmount] = useState(source?.amount ?? 0)
+  const [walletId, setWalletId] = useState(source?.walletId ?? request.walletId ?? '')
+  const [toWalletId, setToWalletId] = useState(source?.toWalletId ?? '')
+  const [categoryId, setCategoryId] = useState(source?.categoryId ?? '')
+  const [date, setDate] = useState(editing?.date ?? todayISO())
+  const [time, setTime] = useState(editing?.time ?? nowTime())
+  const [note, setNote] = useState(source?.note ?? '')
+  const [repeat, setRepeat] = useState<Frequency | ''>('')
+  const [error, setError] = useState('')
+  const saving = useRef(false)
+
+  if (!wallets || !categories || !usage) return null
+
+  const choices = wallets.filter(
+    (w) => !w.archived || w.id === source?.walletId || w.id === source?.toWalletId,
+  )
+  const wallet =
+    choices.find((w) => w.id === walletId) ??
+    choices.find((w) => w.id === settings.lastWalletId) ??
+    choices[0]!
+  const target =
+    choices.find((w) => w.id === toWalletId && w.id !== wallet.id) ?? choices.find((w) => w.id !== wallet.id)
+  const options = categories
+    .filter((c) => c.kind === type && (!c.archived || c.id === source?.categoryId))
+    .sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0))
+  const lastUsed = type === 'income' ? settings.lastIncomeCategoryId : settings.lastExpenseCategoryId
+  const category =
+    options.find((c) => c.id === categoryId) ?? options.find((c) => c.id === lastUsed) ?? options[0]
+
+  const after = (balances?.get(wallet.id) ?? 0) - effect(editing, wallet.id) - amount
+  const insufficient = type !== 'income' && amount > 0 && after < 0
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (saving.current) return
+    if (!amount) return setError('Isi nominal terlebih dahulu')
+    if (type === 'transfer' && !target) return setError('Transfer butuh minimal dua dompet')
+    saving.current = true
+    setError('')
+    const input: TxInput = {
+      type,
+      amount,
+      walletId: wallet.id,
+      toWalletId: type === 'transfer' ? target?.id : undefined,
+      categoryId: type === 'transfer' ? undefined : category?.id,
+      note: note.trim(),
+      date,
+      time,
+    }
+    try {
+      if (editing) {
+        await updateTransaction(editing.id, input)
+        onClose()
+        toast('Perubahan disimpan')
+        return
+      }
+      const id = await addTransaction({ ...input, id: formId }, repeat ? { frequency: repeat } : undefined)
+      // Close as soon as the commit succeeds; what follows must not delay the user.
+      onClose()
+      const label = TYPES.find(([key]) => key === type)![1]
+      const value = settings.hideBalance ? '' : ` ${formatIDR(amount)}`
+      const action = { label: 'Urungkan', run: () => attempt(() => undoAdd(id), 'Transaksi dibatalkan') }
+      toast(`${label}${value} disimpan.`, { action })
+      await attempt(async () => {
+        if (repeat) await runRecurring()
+        const alert = type === 'expense' ? await budgetAlert(input.categoryId!, date, amount) : ''
+        if (alert) toast(`${label}${value} disimpan.${alert}`, { action })
+      })
+    } catch (cause) {
+      saving.current = false
+      setError(errorMessage(cause))
+    }
+  }
+
+  const walletPicker = (
+    label: string,
+    selected: string,
+    onSelect: (id: string) => void,
+    exclude?: string,
+  ) => (
+    <fieldset>
+      <legend className="label">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {choices
+          .filter((w) => w.id !== exclude)
+          .map((w) => (
+            <label key={w.id} className="chip max-w-full">
+              <input
+                type="radio"
+                name={label}
+                className="sr-only"
+                checked={selected === w.id}
+                onChange={() => onSelect(w.id)}
+              />
+              <span className="truncate">{w.name}</span>
+            </label>
+          ))}
+      </div>
+    </fieldset>
+  )
+
+  return (
+    <Dialog title={editing ? 'Ubah transaksi' : 'Tambah transaksi'} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-3" noValidate>
+        <Segmented label="Jenis transaksi" options={TYPES} value={type} onChange={setType} />
+        <AmountInput value={amount} onChange={setAmount} large />
+
+        {type !== 'transfer' && (
+          <fieldset>
+            <legend className="label">Kategori</legend>
+            <div className="grid grid-cols-4 gap-1.5">
+              {options.map((c) => (
+                <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-1 py-1.5">
+                  <input
+                    type="radio"
+                    name="category"
+                    className="sr-only"
+                    checked={category?.id === c.id}
+                    onChange={() => setCategoryId(c.id)}
+                  />
+                  <KeyIcon name={c.icon} size={18} />
+                  <span className="w-full truncate text-center text-xs">{c.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        {walletPicker(type === 'transfer' ? 'Dari dompet' : 'Dompet', wallet.id, setWalletId)}
+        {type === 'transfer' &&
+          (target ? (
+            walletPicker('Ke dompet', target.id, setToWalletId, wallet.id)
+          ) : (
+            <p className="text-sm text-muted">Buat dompet kedua di menu Dompet untuk melakukan transfer.</p>
+          ))}
+
+        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+          <Field label="Tanggal">
+            <input
+              type="date"
+              className="input"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Jam">
+            <input
+              type="time"
+              className="input"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              required
+            />
+          </Field>
+        </div>
+        <Field label="Catatan (opsional)">
+          <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+        {!editing && (
+          <Field label="Ulangi">
+            <select
+              className="input"
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value as Frequency | '')}
+            >
+              <option value="">Tidak berulang</option>
+              {Object.entries(FREQUENCY_LABEL).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+
+        <div className="sticky bottom-0 -mx-4 bg-surface px-4 pt-2">
+          <div aria-live="polite">
+            {insufficient && (
+              <p className="mb-2 text-sm font-semibold text-amber">
+                Saldo {wallet.name} tidak cukup
+                {settings.hideBalance ? '.' : ` dan akan menjadi −${formatIDR(-after)}.`}
+              </p>
+            )}
+            {error && <p className="mb-2 text-sm font-semibold text-danger">{error}</p>}
+          </div>
+          <button type="submit" className="btn btn-primary w-full">
+            {insufficient ? 'Tetap simpan' : 'Simpan'}
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

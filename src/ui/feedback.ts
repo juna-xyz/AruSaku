@@ -1,0 +1,50 @@
+import { createStore } from './store'
+
+export interface Toast {
+  id: number
+  message: string
+  error?: boolean
+  action?: { label: string; run: () => void }
+}
+export interface ConfirmRequest {
+  title: string
+  body: string
+  confirmLabel: string
+  danger?: boolean
+  /** The user must type this word before confirming. */
+  requireText?: string
+  resolve: (ok: boolean) => void
+}
+
+export const toastStore = createStore<Toast | null>(null)
+export const confirmStore = createStore<ConfirmRequest | null>(null)
+
+let timer = 0
+export function toast(message: string, options: Omit<Toast, 'id' | 'message'> = {}) {
+  clearTimeout(timer)
+  toastStore.set({ id: Date.now(), message, ...options })
+  timer = window.setTimeout(() => toastStore.set(null), options.action || options.error ? 8000 : 4000)
+}
+
+export const confirm = (request: Omit<ConfirmRequest, 'resolve'>) =>
+  new Promise<boolean>((resolve) => confirmStore.set({ ...request, resolve }))
+
+export function errorMessage(error: unknown): string {
+  const e = error as { name?: string; message?: string; inner?: { name?: string } }
+  if (e?.name === 'QuotaExceededError' || e?.inner?.name === 'QuotaExceededError')
+    return 'Penyimpanan perangkat penuh. Kosongkan ruang lalu coba lagi.'
+  if (e?.name === 'ConstraintError') return 'Data ini sudah tersimpan.'
+  return e?.message || 'Terjadi kesalahan'
+}
+
+/** Runs a write; success is only reported after it has committed. */
+export async function attempt(work: () => Promise<unknown>, success?: string) {
+  try {
+    await work()
+    if (success) toast(success)
+    return true
+  } catch (error) {
+    toast(errorMessage(error), { error: true })
+    return false
+  }
+}

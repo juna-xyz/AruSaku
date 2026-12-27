@@ -1,0 +1,173 @@
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { MAX_FILE_BYTES, parseBackup, PasswordRequired } from '../../backup/format'
+import { applyImport, previewImport, type ImportOptions } from '../../backup/restore'
+import { readData, type Data } from '../../db/data'
+import { formatDate } from '../../lib/date'
+import { Field, Segmented } from '../../ui/bits'
+import { attempt, confirm, errorMessage } from '../../ui/feedback'
+
+interface Loaded {
+  data: Data
+  preview: ReturnType<typeof previewImport>
+}
+
+export function ImportPanel() {
+  const [text, setText] = useState('')
+  const [password, setPassword] = useState('')
+  const [needsPassword, setNeedsPassword] = useState(false)
+  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [options, setOptions] = useState<ImportOptions>({
+    mode: 'merge',
+    conflict: 'newer',
+    skipLookalikes: true,
+  })
+
+  const reset = () => {
+    setText('')
+    setPassword('')
+    setNeedsPassword(false)
+    setLoaded(null)
+    setError('')
+  }
+
+  async function load(content: string, secret?: string) {
+    setBusy(true)
+    setError('')
+    try {
+      const data = await parseBackup(content, secret)
+      setLoaded({ data, preview: previewImport(await readData(), data) })
+      setNeedsPassword(false)
+    } catch (cause) {
+      if (cause instanceof PasswordRequired) setNeedsPassword(true)
+      else setError(errorMessage(cause))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function choose(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    reset()
+    if (file.size > MAX_FILE_BYTES) return setError('File terlalu besar untuk backup AruSaku')
+    try {
+      const content = await file.text()
+      setText(content)
+      await load(content)
+    } catch (cause) {
+      setError(errorMessage(cause))
+    }
+  }
+
+  async function restore() {
+    const replace = options.mode === 'replace'
+    const ok = await confirm({
+      title: replace ? 'Ganti semua data?' : 'Gabungkan data?',
+      body: replace
+        ? 'Semua data di perangkat ini diganti dengan isi file. Snapshot dibuat lebih dulu.'
+        : 'Data dari file ditambahkan ke data di perangkat ini. Snapshot dibuat lebih dulu.',
+      confirmLabel: 'Pulihkan',
+      danger: replace,
+    })
+    if (ok && loaded && (await attempt(() => applyImport(loaded.data, options), 'Data dipulihkan'))) reset()
+  }
+
+  return (
+    <section className="space-y-3">
+      <h2>Pulihkan dari file</h2>
+      <Field label="Pilih file backup (.json)">
+        <input type="file" accept=".json,application/json" className="input py-2" onChange={choose} />
+      </Field>
+      <div aria-live="polite">
+        {busy && <p className="text-sm text-muted">Memeriksa file…</p>}
+        {error && <p className="text-sm font-semibold text-danger">{error}</p>}
+      </div>
+      {needsPassword && (
+        <form
+          className="flex gap-2"
+          onSubmit={(event: FormEvent) => {
+            event.preventDefault()
+            void load(text, password)
+          }}
+        >
+          <input
+            type="password"
+            className="input"
+            aria-label="Password backup"
+            placeholder="Password backup"
+            autoComplete="off"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary" disabled={!password || busy}>
+            Buka
+          </button>
+        </form>
+      )}
+      {loaded && (
+        <div className="panel space-y-3">
+          <div>
+            <p className="font-bold">Pratinjau impor</p>
+            <p className="text-sm">
+              {loaded.preview.counts.transactions} transaksi
+              {loaded.preview.from &&
+                ` (${formatDate(loaded.preview.from)} – ${formatDate(loaded.preview.to!)})`}
+              , {loaded.preview.counts.wallets} dompet, {loaded.preview.counts.categories} kategori,{' '}
+              {loaded.preview.counts.budgets} anggaran, {loaded.preview.counts.goals} target.
+            </p>
+            <p className="text-sm text-muted">
+              {loaded.preview.added} data baru · {loaded.preview.identical} sama persis ·{' '}
+              {loaded.preview.conflicts} berbeda · {loaded.preview.lookalikes} mirip transaksi yang ada
+            </p>
+          </div>
+          <Segmented
+            label="Cara memulihkan"
+            value={options.mode}
+            onChange={(mode) => setOptions({ ...options, mode })}
+            options={[
+              ['merge', 'Gabungkan'],
+              ['replace', 'Ganti semua'],
+            ]}
+          />
+          {options.mode === 'merge' && (
+            <>
+              <Field label="Jika data yang sama berbeda isi">
+                <select
+                  className="input"
+                  value={options.conflict}
+                  onChange={(e) =>
+                    setOptions({ ...options, conflict: e.target.value as ImportOptions['conflict'] })
+                  }
+                >
+                  <option value="newer">Pakai yang paling baru diubah</option>
+                  <option value="local">Pertahankan data perangkat ini</option>
+                  <option value="file">Pakai data dari file</option>
+                </select>
+              </Field>
+              <label className="flex min-h-11 items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-primary"
+                  checked={options.skipLookalikes}
+                  onChange={(e) => setOptions({ ...options, skipLookalikes: e.target.checked })}
+                />
+                Lewati transaksi yang mirip (kemungkinan duplikat)
+              </label>
+            </>
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className="btn" onClick={reset}>
+              Batal
+            </button>
+            <button type="button" className="btn btn-primary" onClick={restore}>
+              Pulihkan
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
