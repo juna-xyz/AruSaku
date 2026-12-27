@@ -36,4 +36,4 @@ Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
 - [x] 13. Dokumentasi
 - [x] 14. PR, CI, merge, verifikasi `main`
 - [x] 15. APK bertanda tangan, GitHub Release, checksum
-- [ ] 16. Deploy Vercel, verifikasi produksi, samakan `dev`
+- [x] 16. Deploy Vercel, verifikasi produksi, samakan `dev`
