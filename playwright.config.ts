@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
+// Fixtures compute dates in Node; keep them on the same calendar as the browser (CI runs in UTC).
+process.env.TZ = 'Asia/Jakarta'
+
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
