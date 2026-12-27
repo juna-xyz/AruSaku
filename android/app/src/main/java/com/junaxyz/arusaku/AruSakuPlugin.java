@@ -26,9 +26,11 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,7 +42,7 @@ public class AruSakuPlugin extends Plugin {
     @Override
     public void load() {
         // Shared files cannot be removed right away: nobody reports when the other app is done.
-        clear(outgoing());
+        if (!((MainActivity) getActivity()).isRestored()) clear(outgoing());
     }
 
     @PluginMethod
@@ -137,12 +139,17 @@ public class AruSakuPlugin extends Plugin {
         // Where the user saves may be a cloud folder, so this can take a while.
         new Thread(() -> {
             ContentResolver resolver = getContext().getContentResolver();
-            try (OutputStream out = resolver.openOutputStream(target, "w")) {
+            boolean opened = false;
+            // "t" empties an older file first; without it the end of a longer one would stay behind.
+            try (InputStream in = new FileInputStream(file); OutputStream out = resolver.openOutputStream(target, "wt")) {
                 if (out == null) throw new FileNotFoundException();
-                Files.copy(file.toPath(), out);
+                opened = true;
+                byte[] buffer = new byte[64 * 1024];
+                for (int read; (read = in.read(buffer)) != -1; ) out.write(buffer, 0, read);
                 out.flush();
             } catch (Exception error) {
-                removeIncomplete(resolver, target);
+                // Never opened means never touched: it may be an older backup that is still good.
+                if (opened) removeIncomplete(resolver, target);
                 clear(outgoing());
                 call.reject("File tidak bisa disimpan di sana. Pilih tempat lain.", error);
                 return;

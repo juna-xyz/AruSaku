@@ -6,7 +6,7 @@ import { setupPwa } from './app/pwa'
 import { db } from './db/db'
 import { startLedger } from './db/ledger'
 import { NATIVE } from './lib/platform'
-import { setupBackButton } from './native/setup'
+import { reportRestoredSave, setupBackButton } from './native/setup'
 import './styles.css'
 
 // Another tab upgraded the database: reload so this one does not run against a stale schema.
@@ -15,8 +15,10 @@ db.on('versionchange', () => {
   location.reload()
 })
 startLedger()
-if (NATIVE) setupBackButton()
-else setupPwa()
+if (NATIVE) {
+  setupBackButton()
+  reportRestoredSave()
+} else setupPwa()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
