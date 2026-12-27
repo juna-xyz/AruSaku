@@ -131,11 +131,16 @@ export const saveWallet = (input: object, id?: string) =>
     await db.wallets.put(validateRecord('wallets', { ...old, ...input, updatedAt: Date.now() }))
   })
 
+/** Returns how many recurring schedules were paused because they use the archived wallet. */
 export const setWalletArchived = (id: string, archived: boolean) =>
   mutate(async () => {
     if (archived && (await db.wallets.filter((w) => !w.archived && w.id !== id).count()) === 0)
       throw new ValidationError('Sisakan minimal satu dompet aktif')
     await db.wallets.update(id, { archived, updatedAt: Date.now() })
+    if (!archived) return 0
+    return db.recurring
+      .filter((r) => r.active && (r.walletId === id || r.toWalletId === id))
+      .modify({ active: false, updatedAt: Date.now() })
   })
 
 export const deleteWallet = (id: string) =>
@@ -286,8 +291,26 @@ export const setRecurringActive = (id: string, active: boolean, today = todayISO
   mutate(async () => {
     const rule = await required<Recurring>('recurring', id, 'Jadwal')
     let { nextIndex } = rule
-    if (active) while (occurrenceDate(rule, nextIndex) < today) nextIndex++
+    if (active) {
+      const wallets = await db.wallets.bulkGet([rule.walletId, rule.toWalletId ?? rule.walletId])
+      if (wallets.some((w) => !w || w.archived))
+        throw new ValidationError('Dompet jadwal ini diarsipkan. Aktifkan dompetnya atau ubah jadwal dulu.')
+      while (occurrenceDate(rule, nextIndex) < today) nextIndex++
+    }
     await db.recurring.put({ ...rule, active, nextIndex, updatedAt: Date.now() })
+  })
+
+export type ScheduleChanges = Pick<TxFields, 'amount' | 'walletId' | 'toWalletId' | 'categoryId' | 'note'> & {
+  endDate: string | undefined
+}
+
+/** Affects future occurrences only; what is already recorded stays as it was. */
+export const updateRecurring = (id: string, changes: ScheduleChanges) =>
+  mutate(async () => {
+    const rule = await required<Recurring>('recurring', id, 'Jadwal')
+    const next = validateRecord<Recurring>('recurring', { ...rule, ...changes, updatedAt: Date.now() })
+    await checkReferences(next)
+    await db.recurring.put(next)
   })
 
 export const deleteRecurring = (id: string) => mutate(() => db.recurring.delete(id))

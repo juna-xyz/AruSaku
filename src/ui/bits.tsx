@@ -85,7 +85,7 @@ export function AmountInput({
       </label>
       <div className="flex gap-2">
         <div className="input flex items-center gap-2 focus-within:outline-2 focus-within:outline-primary">
-          <span className="font-semibold text-muted">Rp</span>
+          <span className="shrink-0 font-semibold text-muted">Rp</span>
           <input
             id={`amount-${label}`}
             data-autofocus

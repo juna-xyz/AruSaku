@@ -88,25 +88,27 @@ export function TrendChart({ buckets }: { buckets: Bucket[] }) {
           <span className="size-2.5 rounded-sm bg-spend" aria-hidden /> Pengeluaran
         </span>
       </figcaption>
-      <table className="sr-only">
-        <caption>Tren pemasukan dan pengeluaran</caption>
-        <thead>
-          <tr>
-            <th>Periode</th>
-            <th>Pemasukan</th>
-            <th>Pengeluaran</th>
-          </tr>
-        </thead>
-        <tbody>
-          {buckets.map((b) => (
-            <tr key={b.start}>
-              <th>{b.label}</th>
-              <td>{text(b.income)}</td>
-              <td>{text(b.expense)}</td>
+      <div className="sr-only">
+        <table>
+          <caption>Tren pemasukan dan pengeluaran</caption>
+          <thead>
+            <tr>
+              <th>Periode</th>
+              <th>Pemasukan</th>
+              <th>Pengeluaran</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {buckets.map((b) => (
+              <tr key={b.start}>
+                <th>{b.label}</th>
+                <td>{text(b.income)}</td>
+                <td>{text(b.expense)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   )
 }

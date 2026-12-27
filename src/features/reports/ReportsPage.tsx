@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { useLookup, useRange, useSettings } from '../../db/hooks'
 import { averageDaily, byCategory, change, savingsRate, summarize, trend } from '../../domain/finance'
 import {
-  isISODate,
   addDays,
   addMonths,
+  comparisonRange,
   formatDate,
   formatRange,
+  isISODate,
   monthPeriod,
-  previousRange,
   rangeFor,
   todayISO,
   type PeriodUnit,
@@ -29,7 +29,7 @@ const UNITS = [
 const percent = (value: number | null) => (value === null ? '–' : `${Math.round(value * 100)}%`)
 
 function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
-  const previous = previousRange(range, unit)
+  const previous = comparisonRange(range, unit, todayISO())
   const txs = useRange(previous.start, range.end)
   const { categories } = useLookup()
   if (!txs) return <p className="py-8 text-center text-muted">Memuat…</p>

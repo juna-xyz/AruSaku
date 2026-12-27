@@ -16,9 +16,14 @@ export function Dialog({
 
   useEffect(() => {
     const dialog = ref.current!
+    const opener = document.activeElement as HTMLElement | null
     if (!dialog.open) dialog.showModal()
     dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
-    return () => dialog.close()
+    return () => {
+      dialog.close()
+      // The dialog is already detached here, so the browser cannot restore focus itself.
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
+    }
   }, [])
 
   return (
@@ -32,7 +37,9 @@ export function Dialog({
       }}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-2 bg-surface py-2 pr-2 pl-4">
-        <h2 id={heading}>{title}</h2>
+        <h2 id={heading} className="min-w-0 break-words">
+          {title}
+        </h2>
         <button type="button" className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Tutup">
           <X size={20} aria-hidden />
         </button>

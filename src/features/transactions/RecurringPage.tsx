@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAll, useLookup } from '../../db/hooks'
 import { deleteRecurring, runRecurring, setRecurringActive } from '../../db/ops'
 import { occurrenceDate } from '../../domain/planning'
@@ -6,11 +7,13 @@ import { formatDate } from '../../lib/date'
 import { Empty, Money, PageHeader } from '../../ui/bits'
 import { attempt, confirm } from '../../ui/feedback'
 import { openTxForm } from './form-store'
+import { RecurringForm } from './RecurringForm'
 import { FREQUENCY_LABEL } from './TransactionForm'
 
 export default function RecurringPage() {
   const rules = useAll<Recurring>('recurring')
   const { wallets, categories } = useLookup()
+  const [editing, setEditing] = useState<Recurring | null>(null)
 
   const toggle = async (rule: Recurring) => {
     await attempt(
@@ -62,6 +65,9 @@ export default function RecurringPage() {
               </p>
             </div>
             <Money value={rule.amount} />
+            <button type="button" className="btn" onClick={() => setEditing(rule)}>
+              Ubah
+            </button>
             <button type="button" className="btn" onClick={() => toggle(rule)}>
               {rule.active ? 'Jeda' : 'Lanjutkan'}
             </button>
@@ -71,6 +77,7 @@ export default function RecurringPage() {
           </li>
         ))}
       </ul>
+      {editing && <RecurringForm rule={editing} onClose={() => setEditing(null)} />}
     </>
   )
 }

@@ -6,6 +6,7 @@ import { db } from '../../db/db'
 import { useCategories, useLookup, useWallets } from '../../db/hooks'
 import type { Transaction, TxType } from '../../domain/types'
 import { Empty, Field, PageHeader, Segmented } from '../../ui/bits'
+import { formatDigits } from '../../lib/money'
 import { openTxForm } from './form-store'
 import { GroupedTransactions, TransactionRow } from './TransactionList'
 
@@ -25,6 +26,7 @@ export default function TransactionsPage() {
   const [sort, setSort] = useState<Sort>('newest')
   const [limit, setLimit] = useState(PAGE)
   const query = useDeferredValue(search.trim().toLowerCase())
+  const amountQuery = query.replace(/^rp\.?\s*/, '') || query
 
   const rows = useLiveQuery(async () => {
     const matches = (t: Transaction) =>
@@ -37,8 +39,10 @@ export default function TransactionsPage() {
           t.note,
           lookup.categories.get(t.categoryId ?? '')?.name,
           lookup.wallets.get(t.walletId)?.name,
-          String(t.amount),
-        ].some((value) => value?.toLowerCase().includes(query)))
+          t.toWalletId && `transfer ke ${lookup.wallets.get(t.toWalletId)?.name}`,
+        ].some((value) => value?.toLowerCase().includes(query)) ||
+        // "25000", "25.000" and "Rp 25.000" all find the amount.
+        [String(t.amount), formatDigits(t.amount)].some((value) => value.includes(amountQuery)))
     const dated = db.transactions
       .where('[date+time]')
       .between([from || Dexie.minKey, Dexie.minKey], [to || Dexie.maxKey, Dexie.maxKey], true, true)

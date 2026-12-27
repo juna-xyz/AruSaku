@@ -18,6 +18,7 @@ import {
   setBudget,
   setRecurringActive,
   setWalletArchived,
+  updateRecurring,
   updateTransaction,
   type TxInput,
 } from './ops'
@@ -162,6 +163,35 @@ describe('guards found by audit', () => {
     await deleteGoalEntry('w1')
     await deleteGoalEntry('w2')
     expect(goalSaved(await db.goalEntries.toArray(), goal!.id)).toBe(50)
+  })
+})
+
+describe('schedules and their wallet', () => {
+  const addBank = async () => {
+    await saveWallet({ name: 'Bank', kind: 'bank', icon: 'bank', color: '#000000', openingBalance: 0 })
+    return (await db.wallets.toArray()).find((w) => w.name === 'Bank')!.id
+  }
+
+  it('pauses schedules on archive, refuses a resume, and recovers after editing the wallet', async () => {
+    const bank = await addBank()
+    await addTransaction(expense({ walletId: bank }), { frequency: 'monthly' })
+    expect(await setWalletArchived(bank, true)).toBe(1)
+    const rule = (await db.recurring.toArray())[0]!
+    expect(rule.active).toBe(false)
+    await expect(setRecurringActive(rule.id, true)).rejects.toThrow('diarsipkan')
+    await updateRecurring(rule.id, { ...rule, walletId: 'wallet-tunai', endDate: undefined })
+    await setRecurringActive(rule.id, true)
+    expect((await db.recurring.get(rule.id))!.active).toBe(true)
+  })
+
+  it('edits only future occurrences', async () => {
+    await addTransaction(expense({ date: '2026-01-10' }), { frequency: 'monthly' })
+    await runRecurring('2026-02-10')
+    const rule = (await db.recurring.toArray())[0]!
+    await updateRecurring(rule.id, { ...rule, amount: 30_000, endDate: undefined })
+    await runRecurring('2026-03-10')
+    const amounts = (await db.transactions.orderBy('date').toArray()).map((t) => t.amount)
+    expect(amounts).toEqual([25_000, 25_000, 30_000])
   })
 })
 

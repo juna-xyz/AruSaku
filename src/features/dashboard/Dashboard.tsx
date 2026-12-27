@@ -9,16 +9,8 @@ import { setSettings } from '../../db/settings'
 import { byCategory, change, summarize, trend } from '../../domain/finance'
 import { budgetProgress, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
-import {
-  addDays,
-  addMonths,
-  daysBetween,
-  formatDate,
-  formatRange,
-  monthPeriod,
-  todayISO,
-} from '../../lib/date'
-import { sum } from '../../lib/money'
+import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
+import { formatIDR, sum } from '../../lib/money'
 import { Empty, Money, Progress, Stepper } from '../../ui/bits'
 import { FlowBar, TrendChart } from '../../ui/charts'
 import { BackupStatusLine } from '../backup/BackupStatusLine'
@@ -44,10 +36,7 @@ export default function Dashboard() {
   const today = todayISO()
   const startDay = settings.monthStartDay
   const period = monthPeriod(addMonths(monthPeriod(today, startDay).start, offset), startDay)
-  const previousStart = addMonths(period.start, -1)
-  // A running month is compared with as many days of the month before, a finished one with all of it.
-  const sameDays = addDays(previousStart, Math.max(0, daysBetween(period.start, today)))
-  const previousEnd = today <= period.end && sameDays < period.start ? sameDays : addDays(period.start, -1)
+  const { start: previousStart, end: previousEnd } = comparisonRange(period, 'month', today)
 
   const history = useRange(addMonths(period.start, -5), period.end)
   const balances = useBalances()
@@ -131,17 +120,19 @@ export default function Dashboard() {
             <h2 id="balance" className="!text-sm !font-semibold text-muted">
               Total saldo
             </h2>
-            <Money
-              value={total}
-              className="block text-[clamp(28px,9vw,40px)] leading-tight tracking-tight !whitespace-normal break-all"
-            />
+            <div className="@container">
+              {/* Sized from the text length so even the largest balance stays on one line. */}
+              <p style={{ fontSize: `min(2.5rem, ${165 / formatIDR(total).length}cqi)` }}>
+                <Money value={total} className="block leading-tight tracking-tight" />
+              </p>
+            </div>
             {allocated > 0 && (
               <p className="text-sm text-muted">
                 Ditandai untuk target <Money value={allocated} /> · bebas dipakai{' '}
                 <Money value={total - allocated} />
               </p>
             )}
-            <dl className="mt-3 grid grid-cols-1 gap-x-3 border-t border-line pt-3 min-[360px]:grid-cols-3">
+            <dl className="mt-3 flex flex-col gap-x-4 gap-y-1 border-t border-line pt-3 min-[360px]:flex-row min-[360px]:flex-wrap">
               {(
                 [
                   ['Pemasukan', totals.income, change(totals.income, before.income), true],
@@ -151,11 +142,11 @@ export default function Dashboard() {
               ).map(([label, value, delta, goodWhenUp]) => (
                 <div
                   key={label}
-                  className="flex min-w-0 items-baseline justify-between gap-2 min-[360px]:block"
+                  className="flex items-baseline justify-between gap-2 min-[360px]:block min-[360px]:grow"
                 >
                   <dt className="text-xs text-muted">{label}</dt>
                   <dd>
-                    <Money value={value} compact className="text-sm !whitespace-normal" />
+                    <Money value={value} compact className="text-sm" />
                     <Change value={delta} goodWhenUp={goodWhenUp} />
                   </dd>
                 </div>

@@ -15,6 +15,7 @@ export function navigate(to: string, replace = false) {
 }
 
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname)
+export const useQuery = () => useSyncExternalStore(subscribe, () => location.search)
 
 export function Link({
   to,

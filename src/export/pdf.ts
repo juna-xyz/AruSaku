@@ -84,7 +84,7 @@ function categoryChart(doc: jsPDF, report: ReportData, y: number) {
   y = title(doc, 'Pengeluaran per kategori', room(doc, y, rows.length * 6 + 8))
   const max = Math.max(...rows.map((r) => r.total))
   for (const row of rows) {
-    doc.setTextColor(...INK).text(printable(row.name).slice(0, 26), MARGIN, y + 2.8)
+    doc.setTextColor(...INK).text(doc.splitTextToSize(printable(row.name), 42)[0] as string, MARGIN, y + 2.8)
     doc.setFillColor(...FOREST).rect(MARGIN + 45, y, Math.max(0.5, (row.total / max) * 80), 3.6, 'F')
     const share = `${Math.round(row.share * 100)}%`
     doc.text(`${formatIDR(row.total)}  (${share})`, 210 - MARGIN, y + 2.8, { align: 'right' })

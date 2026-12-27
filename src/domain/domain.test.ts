@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { escapeCell } from '../export/csv'
-import { addMonths, isISODate, monthPeriod, previousRange, rangeFor, toISO } from '../lib/date'
+import {
+  addMonths,
+  comparisonRange,
+  isISODate,
+  monthPeriod,
+  previousRange,
+  rangeFor,
+  toISO,
+} from '../lib/date'
 import { formatIDR, isAmount, MAX_AMOUNT, parseDigits, sum } from '../lib/money'
 import { averageDaily, byCategory, change, savingsRate, summarize, trend, walletBalances } from './finance'
 import { budgetProgress, dueOccurrences, effectiveBudgets, occurrenceDate, requiredSaving } from './planning'
@@ -85,6 +93,26 @@ describe('dates', () => {
     expect(previousRange({ start: '2026-03-10', end: '2026-03-19' }, 'custom')).toEqual({
       start: '2026-02-28',
       end: '2026-03-09',
+    })
+  })
+})
+
+describe('comparison periods', () => {
+  const december = { start: '2026-12-01', end: '2026-12-31' }
+
+  it('matches a running period day for day', () => {
+    expect(comparisonRange(december, 'month', '2026-12-10')).toEqual({
+      start: '2026-11-01',
+      end: '2026-11-10',
+    })
+    const march = { start: '2026-03-01', end: '2026-03-31' }
+    expect(comparisonRange(march, 'month', '2026-03-30').end).toBe('2026-02-28')
+  })
+
+  it('uses the whole previous period once the range has ended', () => {
+    expect(comparisonRange(december, 'month', '2027-01-05')).toEqual({
+      start: '2026-11-01',
+      end: '2026-11-30',
     })
   })
 })

@@ -13,7 +13,7 @@ import { Overlays } from '../ui/Overlays'
 import { ErrorBoundary } from './ErrorBoundary'
 import { BottomNav, MorePage, Sidebar } from './nav'
 import { updateStore } from './pwa'
-import { Link, navigate, usePath } from './router'
+import { Link, navigate, usePath, useQuery } from './router'
 
 const Onboarding = lazy(() => import('../features/onboarding/Onboarding'))
 
@@ -86,6 +86,7 @@ function useAppearance(settings: Settings | undefined) {
 
 function Shell() {
   const path = usePath()
+  const query = useQuery()
   const form = txFormStore.use()
   const update = updateStore.use()
   const main = useRef<HTMLElement>(null)
@@ -128,7 +129,7 @@ function Shell() {
             </button>
           </div>
         )}
-        <ErrorBoundary key={path}>
+        <ErrorBoundary key={path + query}>
           <Suspense fallback={<p className="py-8 text-center text-muted">Memuat…</p>}>
             <Page />
           </Suspense>

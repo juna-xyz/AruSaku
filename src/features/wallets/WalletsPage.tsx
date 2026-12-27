@@ -8,7 +8,7 @@ import { WALLET_KIND_LABEL } from '../../export/report'
 import { sum } from '../../lib/money'
 import { AmountInput, Appearance, Field, Money, PageHeader } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
-import { attempt, confirm } from '../../ui/feedback'
+import { attempt, confirm, toast } from '../../ui/feedback'
 import { Badge } from '../../ui/icons'
 import { openTxForm } from '../transactions/form-store'
 
@@ -174,9 +174,15 @@ export default function WalletsPage() {
               type="button"
               className="btn"
               onClick={async () => {
-                const done = selected.archived ? 'Dompet diaktifkan' : 'Dompet diarsipkan'
                 setSelected(null)
-                await attempt(() => setWalletArchived(selected.id, !selected.archived), done)
+                await attempt(async () => {
+                  const paused = await setWalletArchived(selected.id, !selected.archived)
+                  toast(
+                    selected.archived
+                      ? 'Dompet diaktifkan'
+                      : `Dompet diarsipkan.${paused ? ` ${paused} jadwal berulang dijeda.` : ''}`,
+                  )
+                })
               }}
             >
               {selected.archived ? 'Aktifkan' : 'Arsipkan'}

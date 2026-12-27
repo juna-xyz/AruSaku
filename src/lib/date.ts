@@ -78,6 +78,17 @@ export function previousRange(range: Range, unit: PeriodUnit): Range {
   return { start: addDays(end, -daysBetween(range.start, range.end)), end }
 }
 
+/**
+ * What `range` is compared with. A period still running is matched day for day, so a half-finished
+ * month is not set against a whole one.
+ */
+export function comparisonRange(range: Range, unit: PeriodUnit, today: ISODate): Range {
+  const previous = previousRange(range, unit)
+  if (today < range.start || today >= range.end) return previous
+  const sameDay = addDays(previous.start, daysBetween(range.start, today))
+  return { start: previous.start, end: sameDay < previous.end ? sameDay : previous.end }
+}
+
 const formats = {
   short: { day: 'numeric', month: 'short' },
   medium: { day: 'numeric', month: 'short', year: 'numeric' },
