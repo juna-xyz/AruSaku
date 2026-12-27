@@ -9,18 +9,19 @@ Angka adalah pahlawan; dekorasi tidak ada. Elemen khas: **garis alur** — satu 
 
 ## 2. Warna (token di `src/styles.css`)
 
-| Token     | Terang    | Gelap     | Peran                         |
-| --------- | --------- | --------- | ----------------------------- |
-| `bg`      | `#F6F3EA` | `#121614` | Latar                         |
-| `surface` | `#FFFDF7` | `#1A201D` | Panel, sheet                  |
-| `sunken`  | `#ECE8DB` | `#232B27` | Track, chip                   |
-| `ink`     | `#1E2421` | `#ECE8DC` | Teks utama                    |
-| `muted`   | `#525D57` | `#A5AFA8` | Teks sekunder                 |
-| `line`    | `#DCD6C6` | `#2F3934` | Pembatas 1px                  |
-| `primary` | `#1F4D3A` | `#8FC7A6` | Satu-satunya aksen aksi       |
-| `teal`    | `#376863` | `#83B9B2` | Data sekunder                 |
-| `amber`   | `#855708` | `#DFAA48` | Peringatan                    |
-| `danger`  | `#9E3B33` | `#EA9A90` | Destruktif, melebihi anggaran |
+| Token     | Terang    | Gelap     | Peran                             |
+| --------- | --------- | --------- | --------------------------------- |
+| `bg`      | `#F6F3EA` | `#121614` | Latar                             |
+| `surface` | `#FFFDF7` | `#1A201D` | Panel, sheet                      |
+| `sunken`  | `#ECE8DB` | `#232B27` | Track, chip                       |
+| `ink`     | `#1E2421` | `#ECE8DC` | Teks utama                        |
+| `muted`   | `#525D57` | `#A5AFA8` | Teks sekunder                     |
+| `line`    | `#DCD6C6` | `#2F3934` | Pembatas 1px                      |
+| `primary` | `#1F4D3A` | `#8FC7A6` | Satu-satunya aksen aksi           |
+| `teal`    | `#376863` | `#83B9B2` | Data sekunder                     |
+| `amber`   | `#855708` | `#DFAA48` | Peringatan                        |
+| `spend`   | `#B0771C` | `#DFAA48` | Isian bar pengeluaran pada grafik |
+| `danger`  | `#9E3B33` | `#EA9A90` | Destruktif, melebihi anggaran     |
 
 Arti tidak pernah hanya lewat warna: selalu ada tanda `+`/`−`, label, atau ikon.
 
