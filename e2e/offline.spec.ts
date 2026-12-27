@@ -23,7 +23,9 @@ test('reopens, records and exports while offline, keeping data across the update
   await licenses.goto('/licenses.txt')
   await expect(licenses.locator('body')).toContainText('SIL OPEN FONT LICENSE')
   await expect(licenses.locator('body')).toContainText('## dexie ')
-  await expect(licenses.goto('/tidak-ada.json')).rejects.toThrow(/ERR_INTERNET_DISCONNECTED/)
+  await expect(licenses.goto('/tidak-ada.json')).rejects.toThrow(
+    /ERR_INTERNET_DISCONNECTED|NS_ERROR_OFFLINE|WebKit encountered/,
+  )
   await licenses.close()
 
   // Lazy routes and export libraries must work from the cache alone.

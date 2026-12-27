@@ -86,7 +86,8 @@ test('operator buttons work by touch without dropping focus, down to 320px', asy
 
   // Eight digits of a plain amount still fit next to both buttons.
   await amount(page).pressSequentially('15000000')
-  expect(await amount(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  // Safari counts the caret as one more pixel.
+  expect(await amount(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
 
   await amount(page).fill('12000')
   await key('tambah').tap()

@@ -12,7 +12,7 @@ async function audit(page: Page, name: string) {
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`no WCAG A/AA violations in ${colorScheme} mode`, async ({ page }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(120_000)
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
     await page.goto('/')
     await expect(page.getByRole('dialog')).toBeVisible()
@@ -33,6 +33,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
       '/backup',
       '/pengaturan',
       '/tentang',
+      '/favorit',
+      '/privasi',
+      '/pindah',
+      '/android',
     ]) {
       await page.goto(route)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

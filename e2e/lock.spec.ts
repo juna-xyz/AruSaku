@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { addTransaction, expect, open, test } from './fixtures'
 
@@ -48,6 +49,8 @@ test('the lock hides everything until the right PIN is entered', async ({ page }
   const lock = lockScreen(page)
   await expect(lock).toBeVisible()
   await expect(page.getByText('catatan pribadi')).toHaveCount(0)
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => v.id)).toEqual([])
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(lock).toBeVisible()
