@@ -15,4 +15,6 @@ Perbarui saat sebuah item selesai **dan diverifikasi**.
 - [x] 11. PR, CI, merge
 - [x] 12. Verifikasi pasca-merge dan deploy Vercel
 - [x] 13. Verifikasi produksi dan laporan akhir
-      \nProduksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).\n
+- [x] 14. Audit bug dan keamanan putaran kedua, rilis 1.0.1 (lihat `CHANGELOG.md`)
+
+Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
