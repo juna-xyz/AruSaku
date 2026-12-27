@@ -1,13 +1,17 @@
 /** Rotating local recovery copies. They live in the same browser storage as the data itself. */
-import { db, dataTables } from '../db/db'
+import { db } from '../db/db'
 import { readData, writeData } from '../db/data'
 import { getSettings, setSettings } from '../db/settings'
 import { validateData } from './format'
 
+/**
+ * The data is read in the same transaction that stores the copy, so nothing can change in between.
+ * Inside a caller's transaction over all tables, a later failure also undoes the copy and its rotation.
+ */
 export async function createSnapshot(reason: string) {
-  const data = await readData()
-  const payload = JSON.stringify(data)
-  await db.transaction('rw', db.snapshots, db.settings, async () => {
+  await db.transaction('rw', db.tables, async () => {
+    const data = await readData()
+    const payload = JSON.stringify(data)
     const { snapshotLimit } = await getSettings()
     await db.snapshots.add({
       id: crypto.randomUUID(),
@@ -33,8 +37,8 @@ export async function restoreSnapshot(id: string) {
   const snapshot = await db.snapshots.get(id)
   if (!snapshot) throw new Error('Snapshot tidak ditemukan')
   const data = validateData(JSON.parse(snapshot.payload))
-  await createSnapshot('Sebelum memulihkan snapshot')
-  await db.transaction('rw', [...dataTables(), db.settings], async () => {
+  await db.transaction('rw', db.tables, async () => {
+    await createSnapshot('Sebelum memulihkan snapshot')
     await writeData(data)
     await setSettings({ lastChangeAt: Date.now() })
   })

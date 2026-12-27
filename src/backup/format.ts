@@ -82,11 +82,21 @@ export function validateData(raw: unknown): Data {
       }
     }) as never
   }
-  checkReferences(data)
+  checkConsistency(data)
   return data
 }
 
-export function checkReferences(data: Data) {
+// Far beyond any real ledger, and low enough that every sum the app makes stays exact.
+const MAX_TOTAL = Number.MAX_SAFE_INTEGER / 4
+
+/** Rules that span records; also applied to the result of a merge. */
+export function checkConsistency(data: Data) {
+  let total = 0
+  for (const w of data.wallets) total += Math.abs(w.openingBalance)
+  for (const r of [...data.transactions, ...data.goalEntries]) total += Math.abs(r.amount)
+  if (total > MAX_TOTAL) throw new BackupError('Jumlah uang di file melebihi batas yang bisa dihitung')
+  const keys = data.transactions.flatMap((t) => t.occurrenceKey ?? [])
+  if (new Set(keys).size !== keys.length) throw new BackupError('Ada transaksi berulang yang tercatat ganda')
   const wallets = new Set(data.wallets.map((w) => w.id))
   const categories = new Map(data.categories.map((c) => [c.id, c.kind]))
   const goals = new Set(data.goals.map((g) => g.id))

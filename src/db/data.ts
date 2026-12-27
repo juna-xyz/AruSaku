@@ -28,5 +28,8 @@ export async function writeData(data: Data) {
     await db.table(name).clear()
     await db.table(name).bulkAdd(data[name])
   }
-  await setSettings(cleanPreferences(data.settings))
+  const preferences = cleanPreferences(data.settings)
+  // How many recovery copies to keep is this device's choice; data from a file must not shrink it.
+  delete preferences.snapshotLimit
+  await setSettings(preferences)
 }

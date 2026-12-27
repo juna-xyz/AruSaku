@@ -264,7 +264,11 @@ export async function runRecurring(today = todayISO()): Promise<number> {
       const due = dueOccurrences(rule, today)
       for (const { index, date } of due) {
         const occurrenceKey = `${rule.id}:${date}`
-        if (!(await db.transactions.where('occurrenceKey').equals(occurrenceKey).count())) {
+        // The key doubles as the id; an imported row may hold either one.
+        const taken =
+          (await db.transactions.get(occurrenceKey)) ||
+          (await db.transactions.where('occurrenceKey').equals(occurrenceKey).count())
+        if (!taken) {
           await db.transactions.add(
             validateRecord<Transaction>('transactions', {
               ...rule,
