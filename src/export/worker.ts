@@ -5,7 +5,9 @@ self.onmessage = async (event: MessageEvent<{ kind: 'pdf' | 'xlsx'; report: Repo
   const { kind, report } = event.data
   try {
     const blob =
-      kind === 'pdf' ? (await import('./pdf')).toPdf(report) : await (await import('./xlsx')).toXlsx(report)
+      kind === 'pdf'
+        ? await (await import('./pdf')).toPdf(report)
+        : await (await import('./xlsx')).toXlsx(report)
     self.postMessage({ blob })
   } catch (error) {
     self.postMessage({ error: String(error) })

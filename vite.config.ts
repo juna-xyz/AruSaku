@@ -48,6 +48,9 @@ function thirdPartyLicenses(emit: boolean): Plugin {
         const text = file ? readFileSync(new URL(file, dir), 'utf8').trim() : ''
         return `## ${name} ${pkg.version} (${pkg.license ?? '?'})\n\n${text}\n`
       })
+      // The PDF font is vendored in the source tree, so no package scan finds it.
+      const font = readFileSync(new URL('./src/export/fonts/OFL.txt', import.meta.url), 'utf8').trim()
+      sections.push(`## Noto Sans, Noto Sans Math, Noto Sans Symbols 2 (subset) (OFL-1.1)\n\n${font}\n`)
       this.emitFile({ type: 'asset', fileName: 'licenses.txt', source: sections.join('\n') })
     },
   }
@@ -87,7 +90,7 @@ export default defineConfig({
       // Everything is precached (including lazy export chunks) so reports work offline.
       // Workbox only manages Cache Storage; IndexedDB user data is never touched.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}', 'licenses.txt'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,webmanifest}', 'licenses.txt'],
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,vietnamese}-*.woff2'],
         navigateFallback: '/index.html',
         // Real files must not be answered with the app shell.
