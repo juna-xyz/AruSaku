@@ -10,6 +10,11 @@ export interface Preferences {
   monthStartDay: number
   warnAt: number
   snapshotLimit: number
+  /** Show how much of the budget is left for today. */
+  dailyBudget: boolean
+  /** Single-key shortcuts on desktop. */
+  shortcuts: boolean
+  haptics: boolean
 }
 
 /** State that only makes sense on this device. */
@@ -36,6 +41,9 @@ export const DEFAULT_PREFERENCES: Preferences = {
   monthStartDay: 1,
   warnAt: 80,
   snapshotLimit: 5,
+  dailyBudget: true,
+  shortcuts: true,
+  haptics: true,
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -64,6 +72,9 @@ const preferenceChecks: Record<keyof Preferences, (v: unknown) => boolean> = {
   monthStartDay: between(1, 28),
   warnAt: between(50, 99),
   snapshotLimit: between(1, 20),
+  dailyBudget: bool,
+  shortcuts: bool,
+  haptics: bool,
 }
 
 /** Keeps only known, valid preferences (used for stored and imported values). */
