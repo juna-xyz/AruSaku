@@ -223,6 +223,15 @@ describe('favourites', () => {
     return (await db.templates.toArray())[0]!
   }
 
+  it('is separate from the transaction it was made from', async () => {
+    const tx = (await db.transactions.get(await addTransaction(expense())))!
+    await saveTemplate({ ...tx, name: 'Pertama' })
+    await saveTemplate({ ...tx, name: 'Kedua' })
+    const saved = await db.templates.toArray()
+    expect(saved.map((t) => t.name).sort()).toEqual(['Kedua', 'Pertama'])
+    expect(saved.map((t) => t.id)).not.toContain(tx.id)
+  })
+
   it('stores only template fields and checks what they point to', async () => {
     expect(await save()).not.toHaveProperty('date')
     await expect(saveTemplate({ ...template, walletId: 'hilang' })).rejects.toThrow('Dompet')

@@ -264,8 +264,14 @@ export const deleteGoalEntry = (id: string) =>
 
 export const saveTemplate = (input: TxFields & { name: string }, id?: string) =>
   mutate(async () => {
-    const old = id ? await required<object>('templates', id, 'Favorit') : stamp()
-    const template = validateRecord<Template>('templates', { ...old, ...input, updatedAt: Date.now() })
+    // A transaction may be passed in whole; its own identity must not become the favourite's.
+    const { id: key, createdAt } = id ? await required<Template>('templates', id, 'Favorit') : stamp()
+    const template = validateRecord<Template>('templates', {
+      ...input,
+      id: key,
+      createdAt,
+      updatedAt: Date.now(),
+    })
     await checkReferences(template)
     await db.templates.put(template)
   })

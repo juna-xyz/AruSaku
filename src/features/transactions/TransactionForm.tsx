@@ -96,6 +96,12 @@ export default function TransactionForm({
   const after = (balances?.get(wallet.id) ?? 0) - effect(editing, wallet.id) - amount
   const insufficient = type !== 'income' && amount > 0 && after < 0
 
+  // One that points at an archived wallet or category would quietly fall back to another.
+  const usable = templates.filter(
+    (t) =>
+      [t.walletId, t.toWalletId].every((id) => !id || wallets.some((w) => w.id === id && !w.archived)) &&
+      (!t.categoryId || categories.some((c) => c.id === t.categoryId && !c.archived)),
+  )
   const prefill = (t: TxFields) => {
     setType(t.type)
     setAmount(t.amount)
@@ -177,9 +183,9 @@ export default function TransactionForm({
   return (
     <Dialog title={editing ? 'Ubah transaksi' : 'Tambah transaksi'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3" noValidate>
-        {!editing && templates.length > 0 && (
+        {!editing && usable.length > 0 && (
           <div role="group" aria-label="Isi dari favorit" className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
-            {templates.map((t) => (
+            {usable.map((t) => (
               <button key={t.id} type="button" className="chip shrink-0" onClick={() => prefill(t)}>
                 <Star size={15} className="text-primary" aria-hidden />
                 <span className="max-w-40 truncate">{t.name}</span>

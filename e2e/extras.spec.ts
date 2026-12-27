@@ -33,6 +33,33 @@ test('a favourite fills in the form and survives renaming and removal', async ({
     .click()
   await expect(page.getByRole('button', { name: /Makan siang kampus/ })).toHaveCount(2)
 
+  // With its wallet put away it would quietly use another one, so it is not offered.
+  await page.goto('/dompet')
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const request = indexedDB.open('arusaku')
+        request.onsuccess = () => {
+          const tx = request.result.transaction(['wallets', 'templates'], 'readwrite')
+          const templates = tx.objectStore('templates').getAll()
+          templates.onsuccess = () => {
+            const wallet = tx.objectStore('wallets').get(templates.result[0].walletId)
+            wallet.onsuccess = () => {
+              tx.objectStore('wallets').put({ ...wallet.result, id: 'lain', name: 'Dompet lain' })
+              tx.objectStore('wallets').put({ ...wallet.result, archived: true })
+            }
+          }
+          tx.oncomplete = () => {
+            request.result.close()
+            done()
+          }
+        }
+      }),
+  )
+  await page.goto('/tambah')
+  await expect(form(page).getByLabel('Nominal', { exact: true })).toBeVisible()
+  await expect(form(page).getByRole('button', { name: 'Makan siang', exact: true })).toHaveCount(0)
+
   await page.goto('/favorit')
   await page.getByRole('button', { name: 'Ubah favorit Makan siang' }).click()
   await page.getByRole('button', { name: 'Hapus dari Favorit' }).click()
