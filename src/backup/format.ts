@@ -5,12 +5,12 @@ import { OVERALL } from '../domain/planning'
 import { TABLES, validateRecord } from '../domain/validate'
 import { decryptEnvelope, encryptText, type Envelope } from './crypto'
 
-export const FORMAT_VERSION = 1
-export const SCHEMA_VERSION = 1
+const FORMAT_VERSION = 1
+const SCHEMA_VERSION = 1
 export const MAX_FILE_BYTES = 100 * 1024 * 1024
 const MAX_RECORDS = 200_000
 
-export class BackupError extends Error {}
+class BackupError extends Error {}
 export class PasswordRequired extends BackupError {
   constructor() {
     super('Backup ini dilindungi password')

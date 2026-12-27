@@ -86,7 +86,7 @@ function keepUsable(data: Data): Data {
   return { ...data, categories, wallets: ensure(data.wallets, () => true, defaultWallets()) }
 }
 
-export function mergeData(current: Data, incoming: Data, options: ImportOptions): Data {
+function mergeData(current: Data, incoming: Data, options: ImportOptions): Data {
   if (options.mode === 'replace') return keepUsable(incoming)
   const duplicates = lookalikes(current, incoming)
   // A device with nothing recorded yet takes the preferences from the file.

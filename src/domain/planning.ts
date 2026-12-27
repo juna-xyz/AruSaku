@@ -15,7 +15,7 @@ export function effectiveBudgets(budgets: Budget[], periodKey: string) {
   return new Map([...latest].filter(([, b]) => b.amount > 0).map(([id, b]) => [id, b.amount]))
 }
 
-export type BudgetStatus = 'ok' | 'warn' | 'full' | 'over'
+type BudgetStatus = 'ok' | 'warn' | 'full' | 'over'
 
 export function budgetProgress(spent: number, limit: number, warnAt = 80) {
   const ratio = limit > 0 ? spent / limit : 0

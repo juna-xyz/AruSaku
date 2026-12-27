@@ -23,7 +23,7 @@ const transactions = ['/transaksi', 'Transaksi', ReceiptText] as const
 const reports = ['/laporan', 'Laporan', ChartColumn] as const
 const more = ['/lainnya', 'Lainnya', Menu] as const
 
-export const SECONDARY = [
+const SECONDARY = [
   ['/dompet', 'Dompet', Wallet],
   ['/anggaran', 'Anggaran', Target],
   ['/target', 'Target tabungan', PiggyBank],

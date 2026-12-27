@@ -25,7 +25,7 @@ function table(sheet: string, header: string[], widths: number[], rows: Cell[][]
   }
 }
 
-export function buildSheets(report: ReportData) {
+function buildSheets(report: ReportData) {
   const last = Math.max(2, report.rows.length + 1)
   const total = (type: string) => `SUMIFS(Transaksi!G2:G${last},Transaksi!C2:C${last},"${type}")`
   const summary: Cell[][] = [

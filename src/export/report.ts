@@ -13,7 +13,7 @@ export interface ReportFilter {
   categoryId?: string
 }
 
-export const TYPE_LABEL: Record<TxType, string> = {
+const TYPE_LABEL: Record<TxType, string> = {
   income: 'Pemasukan',
   expense: 'Pengeluaran',
   transfer: 'Transfer',

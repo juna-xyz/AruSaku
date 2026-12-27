@@ -13,7 +13,7 @@ export interface Preferences {
 }
 
 /** State that only makes sense on this device. */
-export interface DeviceState {
+interface DeviceState {
   onboarded: boolean
   dataSince: number
   lastChangeAt: number

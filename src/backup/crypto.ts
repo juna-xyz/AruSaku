@@ -1,5 +1,5 @@
 /** Password encryption for backups: PBKDF2-SHA256 key derivation + AES-256-GCM (WebCrypto only). */
-export const ITERATIONS = 600_000
+const ITERATIONS = 600_000
 
 export interface Envelope {
   app: 'AruSaku'
