@@ -7,7 +7,7 @@ export default function AndroidPage() {
     <div className="mx-auto max-w-2xl space-y-4">
       <PageHeader title="AruSaku untuk Android" back="/tentang" />
       {release ? (
-        <AndroidDownload />
+        <AndroidDownload heading={false} />
       ) : (
         <p>Aplikasi Android belum tersedia. Versi web ini bisa dipasang lewat menu browser di ponselmu.</p>
       )}

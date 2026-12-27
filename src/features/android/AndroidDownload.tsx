@@ -1,19 +1,21 @@
 import { Download } from 'lucide-react'
 import { Link } from '../../app/router'
+import { formatBytes } from '../../lib/bytes'
 import { NATIVE } from '../../lib/platform'
 import { androidOffer, release } from './release'
 
 /** Everything needed to install the app and to check the file before trusting it. */
-export function AndroidDownload() {
+export function AndroidDownload({ heading = true }) {
   if (NATIVE || !release) return null
+  const Heading = heading ? 'h3' : 'h2'
   const facts = [
     ['Versi', release.version],
-    ['Ukuran', `${(release.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB`],
+    ['Ukuran', formatBytes(release.size)],
     ['Minimal', `Android ${release.minAndroid}`],
   ]
   return (
     <section className="space-y-3">
-      <h2>Aplikasi Android</h2>
+      {heading && <h2>Aplikasi Android</h2>}
       <p className="text-sm">
         Sama seperti versi web, tetapi terpasang sebagai aplikasi: langsung jalan tanpa internet dan bisa
         dikunci dengan sidik jari.
@@ -51,7 +53,7 @@ export function AndroidDownload() {
         )}
       </div>
       <div>
-        <h3 className="mb-1 text-sm font-semibold">Cara memasang</h3>
+        <Heading className="mb-1 text-sm font-semibold">Cara memasang</Heading>
         <ol className="list-decimal space-y-1 pl-5 text-sm">
           <li>Unduh APK di ponsel Android, lalu buka filenya.</li>
           <li>
@@ -65,7 +67,7 @@ export function AndroidDownload() {
         </p>
       </div>
       <details className="text-sm">
-        <summary className="flex min-h-11 items-center font-semibold">Periksa keaslian file</summary>
+        <summary className="min-h-11 py-3 font-semibold">Periksa keaslian file</summary>
         <p>SHA-256 dari file APK:</p>
         <code className="mt-1 block rounded-lg bg-sunken p-3 text-xs break-all select-all">
           {release.sha256}

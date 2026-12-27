@@ -131,7 +131,7 @@ export function BottomNav({ path }: { path: string }) {
       <button
         type="button"
         onClick={() => openTxForm()}
-        className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center text-[11px] font-bold"
+        className="flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center text-xs font-bold"
       >
         <span className="grid size-9 place-items-center rounded-full bg-primary text-on-primary">
           <Plus size={22} aria-hidden />

@@ -110,7 +110,7 @@ export default function LockScreen() {
               {busy ? 'Memeriksa…' : 'Buka kunci'}
             </button>
             <details className="text-sm text-muted">
-              <summary className="flex min-h-11 items-center">Lupa PIN?</summary>
+              <summary className="min-h-11 py-3">Lupa PIN?</summary>
               <p>
                 PIN tidak bisa dipulihkan. Hapus data situs AruSaku di pengaturan browser, lalu pulihkan
                 catatanmu dari file backup.

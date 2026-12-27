@@ -12,11 +12,9 @@ import { NATIVE } from '../../lib/platform'
 import { Field, PageHeader, Toggle } from '../../ui/bits'
 import { attempt, confirm, errorMessage, toast, saveSettings } from '../../ui/feedback'
 import { backupStatus } from '../../backup/status'
+import { formatBytes } from '../../lib/bytes'
 import { LOOK } from './BackupStatusLine'
 import { ImportPanel } from './ImportPanel'
-
-const size = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${Math.ceil(bytes / 1024)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
 /** What would survive losing this device, in one sentence, and what to do about it. */
 function Status() {
@@ -72,7 +70,7 @@ function StorageStatus() {
     return (
       <section>
         <h2 className="mb-1">Penyimpanan</h2>
-        {state.usage !== undefined && <p className="text-sm">Terpakai {size(state.usage)}.</p>}
+        {state.usage !== undefined && <p className="text-sm">Terpakai {formatBytes(state.usage)}.</p>}
         <p className="text-sm text-muted">
           Memperbarui aplikasi tidak menghapus data. Mencopot aplikasi atau menghapus data aplikasi menghapus
           semuanya. Satu salinan harian disimpan terpisah, untuk berjaga-jaga jika penyimpanan utama rusak.
@@ -92,7 +90,7 @@ function StorageStatus() {
       </p>
       {state.usage !== undefined && state.quota ? (
         <p className="text-sm text-muted">
-          Terpakai {size(state.usage)} dari sekitar {size(state.quota)}.
+          Terpakai {formatBytes(state.usage)} dari sekitar {formatBytes(state.quota)}.
         </p>
       ) : null}
       <p className="text-sm text-muted">Menghapus data situs tetap menghapus semuanya.</p>
@@ -267,7 +265,7 @@ function Snapshots() {
               <p className="font-semibold">{s.reason}</p>
               <p className="text-muted">
                 {new Date(s.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })} ·{' '}
-                {s.transactions} transaksi · {size(s.size)}
+                {s.transactions} transaksi · {formatBytes(s.size)}
               </p>
             </div>
             <button type="button" className="btn" onClick={() => restore(s.id)}>
