@@ -31,6 +31,12 @@ Aplikasi Android dan perombakan performa. Data dan backup dari versi 1.0 tetap d
 - Penulisan baru dianggap selesai setelah tersimpan di disk.
 - PDF menampilkan aksara Latin lengkap, Yunani, Kiril, dan simbol umum.
 
+### Diperbaiki
+
+- Di web, pemberitahuan "siap dipakai offline" pada kunjungan pertama tidak lagi menimpa pesan hasil tindakan
+  seperti "Data dipulihkan" atau tombol Urungkan.
+- Form transaksi yang dibuka lewat tautan pada kunjungan pertama menunggu layar sambutan, tidak lagi menutupinya.
+
 ### Pengujian
 
 - CI menjalankan test browser di Chromium, Firefox, dan WebKit serta membangun aplikasi Android.
