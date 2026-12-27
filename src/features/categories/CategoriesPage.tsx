@@ -5,7 +5,7 @@ import { categoryUsage, deleteCategory, saveCategory, setCategoryArchived } from
 import type { Category, CategoryKind } from '../../domain/types'
 import { Appearance, Field, PageHeader, Segmented } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
-import { attempt } from '../../ui/feedback'
+import { attempt, useAttemptOnce } from '../../ui/feedback'
 import { Badge } from '../../ui/icons'
 
 function CategoryForm({
@@ -24,11 +24,12 @@ function CategoryForm({
   const [color, setColor] = useState(category?.color ?? '#3f7f7a')
   const [moveTo, setMoveTo] = useState('')
   const [usage, setUsage] = useState<number | null>(null)
+  const once = useAttemptOnce()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     const input = { name: name.trim(), kind, icon, color }
-    if (await attempt(() => saveCategory(input, category?.id), 'Kategori disimpan')) onClose()
+    if (await once(() => saveCategory(input, category?.id), 'Kategori disimpan')) onClose()
   }
   const run = async (work: () => Promise<unknown>, done: string) => {
     if (await attempt(work, done)) onClose()

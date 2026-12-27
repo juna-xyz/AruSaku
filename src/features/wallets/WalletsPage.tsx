@@ -8,7 +8,7 @@ import { WALLET_KIND_LABEL } from '../../export/report'
 import { sum } from '../../lib/money'
 import { AmountInput, Appearance, Field, Money, PageHeader } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
-import { attempt, confirm, toast } from '../../ui/feedback'
+import { attempt, confirm, toast, useAttemptOnce } from '../../ui/feedback'
 import { Badge } from '../../ui/icons'
 import { openTxForm } from '../transactions/form-store'
 
@@ -27,12 +27,13 @@ function WalletForm({ wallet, onClose }: { wallet?: Wallet; onClose: () => void 
   const [negative, setNegative] = useState((wallet?.openingBalance ?? 0) < 0)
   const [icon, setIcon] = useState(wallet?.icon ?? 'bank')
   const [color, setColor] = useState(wallet?.color ?? '#56708a')
+  const once = useAttemptOnce()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     const openingBalance = negative && opening ? -opening : opening
     const input = { name: name.trim(), kind, icon, color, openingBalance }
-    if (await attempt(() => saveWallet(input, wallet?.id), 'Dompet disimpan')) onClose()
+    if (await once(() => saveWallet(input, wallet?.id), 'Dompet disimpan')) onClose()
   }
 
   return (

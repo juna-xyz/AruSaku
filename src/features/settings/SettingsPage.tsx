@@ -3,10 +3,9 @@ import { installStore } from '../../app/pwa'
 import { Link, navigate } from '../../app/router'
 import { resetAll } from '../../backup/restore'
 import { useSettings } from '../../db/hooks'
-import { setSettings } from '../../db/settings'
 import { Field, PageHeader, Segmented, Toggle } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
-import { attempt } from '../../ui/feedback'
+import { attempt, saveSettings } from '../../ui/feedback'
 
 function ResetDialog({ onClose }: { onClose: () => void }) {
   const [typed, setTyped] = useState('')
@@ -110,7 +109,7 @@ export default function SettingsPage() {
         <Segmented
           label="Tema"
           value={settings.theme}
-          onChange={(theme) => setSettings({ theme })}
+          onChange={(theme) => saveSettings({ theme })}
           options={[
             ['system', 'Ikuti sistem'],
             ['light', 'Terang'],
@@ -122,25 +121,25 @@ export default function SettingsPage() {
             label="Kurangi gerakan"
             hint="Matikan animasi dan transisi"
             checked={settings.reducedMotion}
-            onChange={(reducedMotion) => setSettings({ reducedMotion })}
+            onChange={(reducedMotion) => saveSettings({ reducedMotion })}
           />
           <Toggle
             label="Mode ringan"
             hint="Tanpa animasi dan efek blur, untuk perangkat lambat"
             checked={settings.liteMode}
-            onChange={(liteMode) => setSettings({ liteMode })}
+            onChange={(liteMode) => saveSettings({ liteMode })}
           />
           <Toggle
             label="Sembunyikan saldo"
             hint="Nominal tidak ditampilkan di layar"
             checked={settings.hideBalance}
-            onChange={(hideBalance) => setSettings({ hideBalance })}
+            onChange={(hideBalance) => saveSettings({ hideBalance })}
           />
           <Toggle
             label="Ringkas angka besar"
             hint="Contoh: Rp 1,5 jt di ringkasan Beranda"
             checked={settings.compactNumbers}
-            onChange={(compactNumbers) => setSettings({ compactNumbers })}
+            onChange={(compactNumbers) => saveSettings({ compactNumbers })}
           />
         </div>
       </section>
@@ -151,7 +150,7 @@ export default function SettingsPage() {
           <select
             className="input"
             value={settings.monthStartDay}
-            onChange={(e) => setSettings({ monthStartDay: Number(e.target.value) })}
+            onChange={(e) => saveSettings({ monthStartDay: Number(e.target.value) })}
           >
             {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => (
               <option key={day} value={day}>
@@ -164,7 +163,7 @@ export default function SettingsPage() {
           <select
             className="input"
             value={settings.warnAt}
-            onChange={(e) => setSettings({ warnAt: Number(e.target.value) })}
+            onChange={(e) => saveSettings({ warnAt: Number(e.target.value) })}
           >
             {[50, 60, 70, 75, 80, 85, 90, 95].map((n) => (
               <option key={n} value={n}>

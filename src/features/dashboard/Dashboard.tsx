@@ -5,7 +5,6 @@ import { Link } from '../../app/router'
 import { shouldRemind } from '../../backup/status'
 import { db } from '../../db/db'
 import { useAll, useBalances, useLookup, useRange, useSettings } from '../../db/hooks'
-import { setSettings } from '../../db/settings'
 import { byCategory, change, summarize, trend } from '../../domain/finance'
 import { budgetProgress, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
@@ -13,6 +12,7 @@ import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, today
 import { formatIDR, sum } from '../../lib/money'
 import { Empty, Money, Progress, Stepper } from '../../ui/bits'
 import { FlowBar, TrendChart } from '../../ui/charts'
+import { saveSettings } from '../../ui/feedback'
 import { BackupStatusLine } from '../backup/BackupStatusLine'
 import { openTxForm } from '../transactions/form-store'
 import { TransactionRow } from '../transactions/TransactionList'
@@ -92,7 +92,7 @@ export default function Dashboard() {
           className="btn btn-ghost btn-icon"
           aria-pressed={settings.hideBalance}
           aria-label="Sembunyikan saldo"
-          onClick={() => setSettings({ hideBalance: !settings.hideBalance })}
+          onClick={() => saveSettings({ hideBalance: !settings.hideBalance })}
         >
           {settings.hideBalance ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
         </button>
@@ -107,7 +107,7 @@ export default function Dashboard() {
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => setSettings({ remindedAt: Date.now() })}
+            onClick={() => saveSettings({ remindedAt: Date.now() })}
           >
             Nanti
           </button>

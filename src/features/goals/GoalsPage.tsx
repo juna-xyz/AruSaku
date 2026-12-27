@@ -8,7 +8,7 @@ import { formatDate, todayISO } from '../../lib/date'
 import { sum } from '../../lib/money'
 import { AmountInput, Appearance, Empty, Field, Money, PageHeader, Progress, Segmented } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
-import { attempt, confirm } from '../../ui/feedback'
+import { attempt, confirm, useAttemptOnce } from '../../ui/feedback'
 import { Badge } from '../../ui/icons'
 
 function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
@@ -17,11 +17,12 @@ function GoalForm({ goal, onClose }: { goal?: Goal; onClose: () => void }) {
   const [targetDate, setTargetDate] = useState(goal?.targetDate ?? '')
   const [icon, setIcon] = useState(goal?.icon ?? 'save')
   const [color, setColor] = useState(goal?.color ?? '#2f6b4f')
+  const once = useAttemptOnce()
 
   async function submit(event: FormEvent) {
     event.preventDefault()
     const input = { name: name.trim(), target, targetDate: targetDate || undefined, icon, color }
-    if (await attempt(() => saveGoal(input, goal?.id), 'Target disimpan')) onClose()
+    if (await once(() => saveGoal(input, goal?.id), 'Target disimpan')) onClose()
   }
 
   return (
@@ -72,6 +73,7 @@ function GoalDetail({
   const [direction, setDirection] = useState<'in' | 'out'>('in')
   const [amount, setAmount] = useState(0)
   const [note, setNote] = useState('')
+  const once = useAttemptOnce()
   const own = entries.filter((e) => e.goalId === goal.id).sort((a, b) => b.createdAt - a.createdAt)
   const saved = goalSaved(entries, goal.id)
 
@@ -79,7 +81,7 @@ function GoalDetail({
     event.preventDefault()
     const value = direction === 'in' ? amount : -amount
     const done = direction === 'in' ? 'Dana ditandai' : 'Dana dilepas'
-    if (await attempt(() => addGoalEntry(goal.id, value, todayISO(), note.trim()), done)) {
+    if (await once(() => addGoalEntry(goal.id, value, todayISO(), note.trim()), done)) {
       setAmount(0)
       setNote('')
     }

@@ -1,3 +1,5 @@
+import { useRef } from 'react'
+import { setSettings, type Settings } from '../db/settings'
 import { createStore } from './store'
 
 export interface Toast {
@@ -48,5 +50,21 @@ export async function attempt(work: () => Promise<unknown>, success?: string) {
   } catch (error) {
     toast(errorMessage(error), { error: true })
     return false
+  }
+}
+
+export const saveSettings = (patch: Partial<Settings>) => attempt(() => setSettings(patch))
+
+/** `attempt` for create forms: a second submit while the first is still writing is ignored. */
+export function useAttemptOnce() {
+  const busy = useRef(false)
+  return async (work: () => Promise<unknown>, success?: string) => {
+    if (busy.current) return false
+    busy.current = true
+    try {
+      return await attempt(work, success)
+    } finally {
+      busy.current = false
+    }
   }
 }
