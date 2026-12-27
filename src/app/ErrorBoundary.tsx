@@ -1,6 +1,9 @@
 import { Component, type ReactNode } from 'react'
+import { decryptEnvelope, type Envelope } from '../backup/crypto'
 import { saveFile } from '../export/files'
+import { lockStore } from '../features/lock/lock'
 import { todayISO } from '../lib/date'
+import { native } from '../native/bridge'
 
 interface State {
   error: Error | null
@@ -13,6 +16,18 @@ const advice = (error: Error) =>
     ? 'Penyimpanan perangkat penuh. Kosongkan ruang, lalu muat ulang.'
     : error.message
 
+/** Saving everything to a file must not be a way around the lock. */
+async function unlock(lock: 'device' | Envelope) {
+  if (lockStore.get() === 'open') return true
+  if (lock === 'device') return (await native.authenticate()).result !== 'cancelled'
+  const pin = prompt('Masukkan PIN AruSaku')
+  if (!pin) return false
+  return decryptEnvelope(lock, pin).then(
+    () => true,
+    () => false,
+  )
+}
+
 export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { error: null }
 
@@ -24,7 +39,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     this.setState({ rescue: 'Menyiapkan file…' })
     try {
       const { rescueBackup } = await import('../backup/rescue')
-      const file = new Blob([await rescueBackup()], { type: 'application/json' })
+      const backup = await rescueBackup(unlock)
+      if (!backup) return this.setState({ rescue: 'Kunci tidak terbuka, jadi tidak ada file yang dibuat.' })
+      const file = new Blob([backup], { type: 'application/json' })
       const saved = await saveFile(file, `arusaku-backup-${todayISO()}-darurat.json`)
       this.setState({ rescue: saved ? 'File backup dibuat. Simpan di tempat aman.' : '' })
     } catch {

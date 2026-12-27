@@ -26,6 +26,8 @@ interface DeviceState {
   lastBackupAt: number
   remindedAt: number
   lastSnapshotAt: number
+  /** Android: when the recovery copy outside the WebView was last written. */
+  lastKeptAt: number
   lastWalletId: string
   lastExpenseCategoryId: string
   lastIncomeCategoryId: string
@@ -64,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lastBackupAt: 0,
   remindedAt: 0,
   lastSnapshotAt: 0,
+  lastKeptAt: 0,
   lastWalletId: '',
   lastExpenseCategoryId: '',
   lastIncomeCategoryId: '',

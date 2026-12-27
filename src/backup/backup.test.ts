@@ -15,7 +15,7 @@ import { walletBalances } from '../domain/finance'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
 import { rescueBackup } from './rescue'
 import { applyImport, previewImport } from './restore'
-import { autoSnapshot, createSnapshot, restoreSnapshot } from './snapshots'
+import { autoSnapshot, createSnapshot, restoreSnapshot, dailyCopy, storeSnapshot } from './snapshots'
 import { backupStatus, shouldRemind } from './status'
 
 const expense = (over: Partial<TxInput> = {}): TxInput => ({
@@ -214,16 +214,28 @@ describe('files made by 1.0.1', () => {
 })
 
 describe('rescue', () => {
+  const refuse = async () => false
+
   it('turns a database that cannot be opened into a restorable backup', async () => {
     const data = await seeded()
     db.close()
-    const text = await rescueBackup()
+    const text = await rescueBackup(refuse)
     await db.open()
-    expect((await parseBackup(text)).transactions).toEqual(data.transactions)
+    expect((await parseBackup(text!)).transactions).toEqual(data.transactions)
+  })
+
+  it('asks for the lock first, and gives nothing without it', async () => {
+    await seeded()
+    await setSettings({ lock: 'device' })
+    db.close()
+    expect(await rescueBackup(refuse)).toBeUndefined()
+    const text = await rescueBackup(async (lock) => lock === 'device')
+    await db.open()
+    expect((await parseBackup(text!)).transactions).toHaveLength(1)
   })
 
   it('does not create a database when there is none', async () => {
-    await expect(rescueBackup('tidak-ada')).rejects.toBeTruthy()
+    await expect(rescueBackup(refuse, 'tidak-ada')).rejects.toBeTruthy()
     expect((await indexedDB.databases()).map((d) => d.name)).not.toContain('tidak-ada')
   })
 })
@@ -250,6 +262,20 @@ describe('snapshots and status', () => {
     await autoSnapshot()
     expect(await db.snapshots.count()).toBe(1)
     expect((await getSettings()).lastSnapshotAt).toBeGreaterThan(0)
+  })
+
+  it('keeps a daily copy elsewhere, also when snapshots are made by hand', async () => {
+    await seeded()
+    await createSnapshot('Manual')
+    const written: string[] = []
+    const write = async (backup: string) => void written.push(backup)
+    await dailyCopy(write)
+    await dailyCopy(write)
+    expect(written).toHaveLength(1)
+    expect((await parseBackup(written[0]!)).transactions).toHaveLength(1)
+
+    await storeSnapshot(await parseBackup(written[0]!), 'Salinan pemulihan')
+    expect((await db.snapshots.toArray()).map((s) => s.reason)).toContain('Salinan pemulihan')
   })
 
   it('reports backup freshness and reminds weekly only with unsaved changes', () => {

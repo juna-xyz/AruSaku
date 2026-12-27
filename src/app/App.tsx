@@ -1,7 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { serializeBackup } from '../backup/format'
-import { autoSnapshot } from '../backup/snapshots'
+import { autoSnapshot, dailyCopy } from '../backup/snapshots'
 import { db } from '../db/db'
 import { todayISO } from '../lib/date'
 import { LookupContext, SettingsContext, useLoadLookup } from '../db/hooks'
@@ -72,7 +71,7 @@ async function maintain() {
   const snapshot = async () => {
     const data = await autoSnapshot()
     // Outside the WebView's storage, in case that is ever damaged.
-    if (NATIVE && data) await native.keep({ data: await serializeBackup(data) })
+    if (NATIVE) await dailyCopy((backup) => native.keep({ data: backup }), data)
   }
   // Copying every record can wait until the first screen has loaded.
   const pause = () => new Promise((resolve) => setTimeout(resolve, 3000))

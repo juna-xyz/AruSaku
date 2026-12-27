@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { navigate } from '../../app/router'
 import { parseBackup } from '../../backup/format'
 import { applyImport } from '../../backup/restore'
+import { storeSnapshot } from '../../backup/snapshots'
 import { db } from '../../db/db'
 import { setSettings } from '../../db/settings'
 import { NATIVE } from '../../lib/platform'
@@ -52,6 +53,12 @@ function AndroidWelcome() {
   const recoverButton = useRef<HTMLButtonElement>(null)
   useEffect(() => recoverButton.current?.focus(), [kept])
 
+  /** Starting without the copy must not lose it: the next daily copy takes its place. */
+  const leave = async (next?: string) => {
+    if (kept) await attempt(async () => storeSnapshot(await parseBackup(kept), 'Salinan pemulihan'))
+    await acknowledge(next)
+  }
+
   // An empty app that still has its recovery copy has lost its database.
   const recover = async () => {
     const restore = async () =>
@@ -60,7 +67,7 @@ function AndroidWelcome() {
   }
 
   return (
-    <Dialog title="Selamat datang di AruSaku" onClose={() => void acknowledge()}>
+    <Dialog title="Selamat datang di AruSaku" onClose={() => void leave()}>
       <p className="text-sm font-semibold text-primary">Kenali ke mana uangmu pergi.</p>
       <p className="mt-2">
         Catatanmu hanya disimpan di ponsel ini, tanpa akun dan tanpa internet. Mencopot aplikasi ikut
@@ -69,7 +76,8 @@ function AndroidWelcome() {
       {kept && (
         <div className="panel mt-3 !border-amber">
           <p className="text-sm">
-            Data utama tidak ditemukan, tetapi salinan pemulihan harian masih ada di ponsel ini.
+            Data utama tidak ditemukan, tetapi salinan pemulihan harian masih ada di ponsel ini. Bila
+            dilewati, salinan itu tetap tersedia sebagai snapshot di halaman Backup.
           </p>
           <button type="button" className="btn btn-primary mt-2 w-full" onClick={recover} ref={recoverButton}>
             Pulihkan salinan terakhir
@@ -81,14 +89,14 @@ function AndroidWelcome() {
           type="button"
           className={`btn ${kept ? '' : 'btn-primary'}`}
           data-autofocus
-          onClick={() => acknowledge()}
+          onClick={() => leave()}
         >
           Mulai dari awal
         </button>
-        <button type="button" className="btn" onClick={() => acknowledge('/backup')}>
+        <button type="button" className="btn" onClick={() => leave('/backup')}>
           Impor backup AruSaku
         </button>
-        <button type="button" className="btn" onClick={() => acknowledge('/pindah')}>
+        <button type="button" className="btn" onClick={() => leave('/pindah')}>
           Panduan pindah dari versi web
         </button>
       </div>

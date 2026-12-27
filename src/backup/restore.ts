@@ -167,6 +167,7 @@ export async function resetAll(removeSnapshots: boolean) {
       lastBackupAt: 0,
       remindedAt: 0,
       lastSnapshotAt: 0,
+      lastKeptAt: 0,
       lastWalletId: '',
       lastExpenseCategoryId: '',
       lastIncomeCategoryId: '',

@@ -2,7 +2,7 @@
 import { db } from '../db/db'
 import { readData, writeData, type Data } from '../db/data'
 import { getSettings, setSettings } from '../db/settings'
-import { validateData } from './format'
+import { serializeBackup, validateData } from './format'
 
 /**
  * On its own, a snapshot only locks the snapshot tables, so the app stays usable while it is written.
@@ -13,6 +13,11 @@ export async function createSnapshot(reason: string): Promise<Data> {
   // Taken before reading: whatever changes meanwhile still counts as newer than this snapshot.
   const now = Date.now()
   const data = await readData()
+  await storeSnapshot(data, reason, now)
+  return data
+}
+
+export async function storeSnapshot(data: Data, reason: string, now = Date.now()) {
   const payload = JSON.stringify(data)
   await db.transaction('rw', db.snapshots, db.snapshotData, db.settings, async () => {
     const { snapshotLimit } = await getSettings()
@@ -30,7 +35,6 @@ export async function createSnapshot(reason: string): Promise<Data> {
     )
     await setSettings({ lastSnapshotAt: now })
   })
-  return data
 }
 
 export const deleteSnapshots = (ids: string[]) =>
@@ -39,10 +43,24 @@ export const deleteSnapshots = (ids: string[]) =>
     await db.snapshotData.bulkDelete(ids)
   })
 
+const DAY = 86_400_000
+
 /** At most one automatic snapshot a day, and only when something changed. Returns what it copied. */
 export async function autoSnapshot(now = Date.now()) {
   const { lastChangeAt, lastSnapshotAt } = await getSettings()
-  if (lastChangeAt > lastSnapshotAt && now - lastSnapshotAt > 86_400_000) return createSnapshot('Otomatis')
+  if (lastChangeAt > lastSnapshotAt && now - lastSnapshotAt > DAY) return createSnapshot('Otomatis')
+}
+
+/** The same rhythm for a copy outside this storage, whatever other snapshots were made meanwhile. */
+export async function dailyCopy(
+  write: (backup: string) => Promise<void>,
+  data?: Data,
+  now = Date.now(),
+): Promise<void> {
+  const { lastChangeAt, lastKeptAt } = await getSettings()
+  if (lastChangeAt <= lastKeptAt || now - lastKeptAt <= DAY) return
+  await write(await serializeBackup(data ?? (await readData())))
+  await setSettings({ lastKeptAt: now })
 }
 
 export async function restoreSnapshot(id: string) {

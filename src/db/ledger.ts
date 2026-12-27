@@ -39,7 +39,8 @@ function watch<T>(key: string, query: () => Promise<T>, next: (value: T) => void
   busy.add(key)
   return liveQuery(() => {
     busy.add(key)
-    return query()
+    // Dexie would swallow an aborted read, and this month would count as busy for good.
+    return query().catch((error: Error) => (error.name === 'AbortError' ? query() : Promise.reject(error)))
   }).subscribe({
     next: (value) => {
       next(value)
