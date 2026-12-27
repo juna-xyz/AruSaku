@@ -1,11 +1,10 @@
 import { addDays, addMonths, daysBetween, formatDate, type ISODate, type Range } from '../lib/date'
 import { sum } from '../lib/money'
+import type { Move } from './condense'
 import type { Transaction, TxType, Wallet } from './types'
 
-type Movement = Pick<Transaction, 'type' | 'amount' | 'walletId' | 'toWalletId'>
-
 /** Balance per wallet: opening balance plus every active transaction. Balances are never stored. */
-export function walletBalances(wallets: Pick<Wallet, 'id' | 'openingBalance'>[], txs: Iterable<Movement>) {
+export function walletBalances(wallets: Pick<Wallet, 'id' | 'openingBalance'>[], txs: Iterable<Move>) {
   const balances = new Map(wallets.map((w) => [w.id, w.openingBalance]))
   const apply = (id: string, delta: number) => balances.set(id, sum([balances.get(id) ?? 0, delta]))
   for (const t of txs) {
@@ -30,12 +29,16 @@ export interface CategoryTotal {
   share: number
 }
 
-export function byCategory(txs: Transaction[], type: 'income' | 'expense' = 'expense'): CategoryTotal[] {
+/** Accepts transactions as well as condensed flows, which carry the `count` they stand for. */
+export function byCategory(
+  txs: (Pick<Transaction, 'type' | 'amount' | 'categoryId'> & { count?: number })[],
+  type: 'income' | 'expense' = 'expense',
+): CategoryTotal[] {
   const groups = new Map<string, { total: number; count: number }>()
   for (const t of txs) {
     if (t.type !== type || !t.categoryId) continue
     const group = groups.get(t.categoryId) ?? { total: 0, count: 0 }
-    groups.set(t.categoryId, { total: sum([group.total, t.amount]), count: group.count + 1 })
+    groups.set(t.categoryId, { total: sum([group.total, t.amount]), count: group.count + (t.count ?? 1) })
   }
   const all = sum([...groups.values()].map((g) => g.total))
   return [...groups]
@@ -50,7 +53,7 @@ export interface Bucket extends Range {
 }
 
 /** Daily buckets up to a week, weekly up to ~3 months, otherwise monthly. */
-export function trend(txs: Transaction[], range: Range): Bucket[] {
+export function trend(txs: Pick<Transaction, 'type' | 'amount' | 'date'>[], range: Range): Bucket[] {
   const days = daysBetween(range.start, range.end) + 1
   const buckets: Bucket[] = []
   for (let start = range.start, i = 0; start <= range.end; i++) {

@@ -1,14 +1,57 @@
 import { Component, type ReactNode } from 'react'
+import { decryptEnvelope, type Envelope } from '../backup/crypto'
+import { saveFile } from '../export/files'
+import { lockStore } from '../features/lock/lock'
+import { todayISO } from '../lib/date'
+import { native } from '../native/bridge'
 
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
-  state = { error: null as Error | null }
+interface State {
+  error: Error | null
+  rescue?: string
+}
+
+/** A full disk has an answer; anything else keeps its own message for a bug report. */
+const advice = (error: Error) =>
+  /quota/i.test(`${error.name} ${error.message}`)
+    ? 'Penyimpanan perangkat penuh. Kosongkan ruang, lalu muat ulang.'
+    : error.message
+
+/** Saving everything to a file must not be a way around the lock. */
+async function unlock(lock: 'device' | Envelope) {
+  if (lockStore.get() === 'open') return true
+  if (lock === 'device') return (await native.authenticate()).result !== 'cancelled'
+  const pin = prompt('Masukkan PIN AruSaku')
+  if (!pin) return false
+  return decryptEnvelope(lock, pin).then(
+    () => true,
+    () => false,
+  )
+}
+
+export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
+  state: State = { error: null }
 
   static getDerivedStateFromError(error: Error) {
     return { error }
   }
 
+  rescue = async () => {
+    this.setState({ rescue: 'Menyiapkan file…' })
+    try {
+      const { rescueBackup } = await import('../backup/rescue')
+      const backup = await rescueBackup(unlock)
+      if (!backup) return this.setState({ rescue: 'Kunci tidak terbuka, jadi tidak ada file yang dibuat.' })
+      const file = new Blob([backup], { type: 'application/json' })
+      const saved = await saveFile(file, `arusaku-backup-${todayISO()}-darurat.json`)
+      this.setState({ rescue: saved ? 'File backup dibuat. Simpan di tempat aman.' : '' })
+    } catch {
+      this.setState({ rescue: 'Data tidak bisa dibaca dari sini. Muat ulang, lalu coba lagi.' })
+    }
+  }
+
   render() {
-    if (!this.state.error) return this.props.children
+    const { error, rescue } = this.state
+    if (!error) return this.props.children
     return (
       <div role="alert" className="mx-auto max-w-md space-y-3 p-6">
         <h1>Ada yang tidak beres</h1>
@@ -16,15 +59,16 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           AruSaku tidak bisa menampilkan halaman ini. Datamu tidak diubah. Jika kamu memakai mode privat atau
           memblokir penyimpanan situs, buka di jendela biasa.
         </p>
-        <p className="text-xs break-words text-muted">{this.state.error.message}</p>
-        <div className="flex gap-2">
+        <p className="text-sm break-words text-muted">{advice(error)}</p>
+        <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
             Muat ulang
           </button>
-          <a className="btn" href="/backup">
-            Buka Backup
-          </a>
+          <button type="button" className="btn" onClick={this.rescue}>
+            Selamatkan data ke file
+          </button>
         </div>
+        <p className="text-sm font-semibold">{rescue}</p>
       </div>
     )
   }

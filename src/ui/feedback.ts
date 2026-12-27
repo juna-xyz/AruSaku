@@ -1,5 +1,7 @@
 import { useRef } from 'react'
-import { setSettings, type Settings } from '../db/settings'
+import { getSettings, setSettings, type Settings } from '../db/settings'
+import { NATIVE } from '../lib/platform'
+import { native } from '../native/bridge'
 import { createStore } from './store'
 
 export interface Toast {
@@ -48,6 +50,7 @@ export async function attempt(work: () => Promise<unknown>, success?: string) {
   try {
     await work()
     if (success) toast(success)
+    if (NATIVE && success) void getSettings().then(({ haptics }) => (haptics ? native.haptic() : undefined))
     return true
   } catch (error) {
     toast(errorMessage(error), { error: true })

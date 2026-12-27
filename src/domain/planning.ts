@@ -24,6 +24,22 @@ export function budgetProgress(spent: number, limit: number, warnAt = 80) {
   return { ratio, status, remaining: limit - spent }
 }
 
+/**
+ * How much is left to spend today: what remained of the budget this morning, spread evenly over the
+ * days left in the period. Counted from the morning, so today's spending does not shrink its own share.
+ */
+export function dailyAllowance(
+  limit: number,
+  spent: number,
+  spentToday: number,
+  today: ISODate,
+  end: ISODate,
+) {
+  const days = daysBetween(today, end) + 1
+  const perDay = Math.max(0, Math.floor((limit - (spent - spentToday)) / days))
+  return { days, perDay, left: perDay - spentToday }
+}
+
 export const goalSaved = (entries: GoalEntry[], goalId: string) =>
   sum(entries.filter((e) => e.goalId === goalId).map((e) => e.amount))
 

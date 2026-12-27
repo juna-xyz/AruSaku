@@ -1,0 +1,15 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.hprof
+
+# Written by `npm run build:android`
+capacitor-cordova-android-plugins/
+app/src/main/assets/
+app/src/main/res/xml/config.xml

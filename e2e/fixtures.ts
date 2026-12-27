@@ -7,7 +7,11 @@ export const test = base.extend<{ guard: void }>({
     async ({ page, baseURL }, use) => {
       const problems: string[] = []
       page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
-      page.on('console', (m) => m.type() === 'error' && problems.push(`console: ${m.text()}`))
+      page.on('console', (m) => {
+        // Safari does not know this viewport key, says so, and ignores it as intended.
+        if (m.type() === 'error' && !m.text().includes('"interactive-widget" not recognized'))
+          problems.push(`console: ${m.text()}`)
+      })
       page.context().on('request', (r) => {
         const url = r.url()
         if (!url.startsWith(baseURL!) && !/^(blob|data):/.test(url)) problems.push(`external: ${url}`)

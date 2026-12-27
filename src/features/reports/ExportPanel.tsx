@@ -4,9 +4,11 @@ import { Link } from '../../app/router'
 import { readData } from '../../db/data'
 import { useCategories, useWallets } from '../../db/hooks'
 import { buildReport } from '../../export/report'
-import { download, runExport, type ExportKind } from '../../export/run'
+import { saveFile, shareFile } from '../../export/files'
+import { runExport, type ExportKind } from '../../export/run'
 import { isISODate, todayISO, type Range } from '../../lib/date'
-import { Field } from '../../ui/bits'
+import { NATIVE } from '../../lib/platform'
+import { Field, Segmented } from '../../ui/bits'
 import { errorMessage, toast } from '../../ui/feedback'
 
 const FORMATS = [
@@ -23,6 +25,7 @@ export function ExportPanel({ initial }: { initial: Range }) {
   const [walletId, setWalletId] = useState('')
   const [categoryId, setCategoryId] = useState('')
   const [busy, setBusy] = useState<ExportKind | null>(null)
+  const [share, setShare] = useState(false)
   const invalid = !isISODate(start) || !isISODate(end) || start > end
 
   async function run(kind: ExportKind) {
@@ -30,8 +33,11 @@ export function ExportPanel({ initial }: { initial: Range }) {
     try {
       const filter = { start, end, walletId: walletId || undefined, categoryId: categoryId || undefined }
       const report = buildReport(await readData(), filter, todayISO())
-      download(await runExport(kind, report), `arusaku-laporan-${start}-sd-${end}.${kind}`)
-      toast('File dibuat di perangkatmu. Cek folder unduhan.')
+      const file = await runExport(kind, report)
+      const name = `arusaku-laporan-${start}-sd-${end}.${kind}`
+      if (NATIVE && share) await shareFile(file, name)
+      else if (await saveFile(file, name))
+        toast(NATIVE ? 'Laporan disimpan' : 'File dibuat di perangkatmu. Cek folder unduhan.')
     } catch (error) {
       toast(errorMessage(error), { error: true })
     } finally {
@@ -74,6 +80,17 @@ export function ExportPanel({ initial }: { initial: Range }) {
         <p className="text-sm text-muted">
           Dengan filter kategori, saldo awal dan akhir tidak disertakan karena tidak bermakna.
         </p>
+      )}
+      {NATIVE && (
+        <Segmented
+          label="Setelah laporan dibuat"
+          value={share ? 'share' : 'save'}
+          onChange={(value) => setShare(value === 'share')}
+          options={[
+            ['save', 'Simpan ke ponsel'],
+            ['share', 'Bagikan'],
+          ]}
+        />
       )}
       <ul className="rows">
         {FORMATS.map(([kind, name, hint, Icon]) => (

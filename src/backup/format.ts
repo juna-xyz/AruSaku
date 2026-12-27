@@ -68,7 +68,8 @@ export function validateData(raw: unknown): Data {
   const data = { settings: cleanPreferences(source.settings) } as Data
 
   for (const table of TABLES) {
-    const rows = source[table]
+    // Added in 1.1.0; older files do not have it.
+    const rows = source[table] ?? (table === 'templates' ? [] : undefined)
     if (!Array.isArray(rows) || rows.length > MAX_RECORDS) throw new BackupError(`Bagian ${table} rusak`)
     const ids = new Set<string>()
     data[table] = rows.map((row, index) => {
@@ -103,7 +104,7 @@ export function checkConsistency(data: Data) {
   const fail = (what: string) => {
     throw new BackupError(`Referensi ${what} tidak ditemukan di backup`)
   }
-  for (const t of [...data.transactions, ...data.recurring]) {
+  for (const t of [...data.transactions, ...data.recurring, ...data.templates]) {
     if (!wallets.has(t.walletId) || (t.toWalletId && !wallets.has(t.toWalletId))) fail('dompet')
     if (t.categoryId && categories.get(t.categoryId) !== t.type) fail('kategori')
   }

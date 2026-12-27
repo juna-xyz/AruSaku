@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same values as the bg token and the logo in src/styles.css and public/favicon.svg. -->
+<resources>
+    <color name="background">#F6F3EA</color>
+    <color name="background_light">#F6F3EA</color>
+    <color name="background_dark">#121614</color>
+    <color name="forest">#1F4D3A</color>
+</resources>

@@ -1,0 +1,284 @@
+{
+  "app": "AruSaku",
+  "kind": "backup",
+  "formatVersion": 1,
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-27T03:00:00.000Z",
+  "checksum": "204d86ca772cfd022a328859a390db822554a538470d93c3bbb91edc42a32a49",
+  "data": {
+    "wallets": [
+      {
+        "id": "685a1829-f83e-4b22-8661-1a330db50330",
+        "createdAt": 1798367494889,
+        "updatedAt": 1798367494889,
+        "name": "Bank Contoh",
+        "kind": "bank",
+        "icon": "bank",
+        "color": "#56708a",
+        "openingBalance": 1000000,
+        "archived": false
+      },
+      {
+        "id": "wallet-tunai",
+        "name": "Tunai",
+        "kind": "cash",
+        "icon": "cash",
+        "color": "#2f6b4f",
+        "openingBalance": 0,
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      }
+    ],
+    "categories": [
+      {
+        "id": "cat-belanja",
+        "name": "Belanja",
+        "kind": "expense",
+        "icon": "bag",
+        "color": "#c08a2e",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-gaji",
+        "name": "Gaji",
+        "kind": "income",
+        "icon": "money",
+        "color": "#2f6b4f",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-hiburan",
+        "name": "Hiburan",
+        "kind": "expense",
+        "icon": "game",
+        "color": "#7d5a6e",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-kesehatan",
+        "name": "Kesehatan",
+        "kind": "expense",
+        "icon": "health",
+        "color": "#b0586a",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-lainnya",
+        "name": "Lainnya",
+        "kind": "expense",
+        "icon": "more",
+        "color": "#6b6f6c",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-lainnya-masuk",
+        "name": "Lainnya",
+        "kind": "income",
+        "icon": "more",
+        "color": "#6b6f6c",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-makanan",
+        "name": "Makanan",
+        "kind": "expense",
+        "icon": "food",
+        "color": "#b35c44",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-pendidikan",
+        "name": "Pendidikan",
+        "kind": "expense",
+        "icon": "study",
+        "color": "#3f7f7a",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-tagihan",
+        "name": "Tagihan",
+        "kind": "expense",
+        "icon": "bill",
+        "color": "#7a7f3a",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-transportasi",
+        "name": "Transportasi",
+        "kind": "expense",
+        "icon": "bus",
+        "color": "#56708a",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      },
+      {
+        "id": "cat-uang-saku",
+        "name": "Uang Saku",
+        "kind": "income",
+        "icon": "coins",
+        "color": "#3f7f7a",
+        "archived": false,
+        "createdAt": 0,
+        "updatedAt": 0
+      }
+    ],
+    "transactions": [
+      {
+        "id": "3562f0f2-ff2e-43ab-8d1f-62fc1633e610",
+        "createdAt": 1798367494901,
+        "updatedAt": 1798367494903,
+        "type": "expense",
+        "amount": 99000,
+        "walletId": "685a1829-f83e-4b22-8661-1a330db50330",
+        "categoryId": "cat-belanja",
+        "note": "",
+        "date": "2026-11-05",
+        "time": "08:30",
+        "deletedAt": 1798367494902
+      },
+      {
+        "id": "3804e324-ebad-496b-a5e1-a9504d49203d",
+        "createdAt": 1798367494894,
+        "updatedAt": 1798367494894,
+        "type": "income",
+        "amount": 2500000,
+        "walletId": "685a1829-f83e-4b22-8661-1a330db50330",
+        "categoryId": "cat-gaji",
+        "note": "Uang saku",
+        "date": "2026-11-01",
+        "time": "08:30",
+        "deletedAt": 0
+      },
+      {
+        "id": "3b2d584d-4b54-4a16-8d5e-a98782cffc63",
+        "createdAt": 1798367494899,
+        "updatedAt": 1798367494899,
+        "type": "transfer",
+        "amount": 300000,
+        "walletId": "685a1829-f83e-4b22-8661-1a330db50330",
+        "toWalletId": "wallet-tunai",
+        "note": "",
+        "date": "2026-11-04",
+        "time": "08:30",
+        "deletedAt": 0
+      },
+      {
+        "id": "4fe1cb23-2a75-48ed-9ca1-54849945ddc4",
+        "createdAt": 1798367494897,
+        "updatedAt": 1798367494897,
+        "type": "expense",
+        "amount": 45500,
+        "walletId": "wallet-tunai",
+        "categoryId": "cat-belanja",
+        "note": "Makan siang; \"dua\" porsi",
+        "date": "2026-11-03",
+        "time": "08:30",
+        "deletedAt": 0
+      },
+      {
+        "id": "9082748d-75de-4bb1-8e73-6f9e22f2fef4",
+        "createdAt": 1798367494906,
+        "updatedAt": 1798367494906,
+        "type": "expense",
+        "amount": 15000,
+        "walletId": "685a1829-f83e-4b22-8661-1a330db50330",
+        "categoryId": "cat-belanja",
+        "note": "Langganan",
+        "date": "2026-12-01",
+        "time": "08:30",
+        "deletedAt": 0,
+        "recurringId": "5b60af36-3226-4ae3-b405-a090104cbed7",
+        "occurrenceKey": "5b60af36-3226-4ae3-b405-a090104cbed7:2026-12-01"
+      }
+    ],
+    "budgets": [
+      {
+        "id": "*:2026-11",
+        "categoryId": "*",
+        "periodKey": "2026-11",
+        "amount": 1500000,
+        "updatedAt": 1798367494908
+      },
+      {
+        "id": "cat-belanja:2026-11",
+        "categoryId": "cat-belanja",
+        "periodKey": "2026-11",
+        "amount": 400000,
+        "updatedAt": 1798367494909
+      }
+    ],
+    "goals": [
+      {
+        "id": "8624c089-c762-464f-85ef-8c37993dc20d",
+        "createdAt": 1798367494909,
+        "updatedAt": 1798367494909,
+        "name": "Laptop",
+        "target": 8000000,
+        "targetDate": "2027-08-01",
+        "icon": "save",
+        "color": "#2f6b4f",
+        "archived": false
+      }
+    ],
+    "goalEntries": [
+      {
+        "id": "4018e217-8cc0-4599-bbfd-906c7674e94f",
+        "createdAt": 1798367494910,
+        "updatedAt": 1798367494910,
+        "goalId": "8624c089-c762-464f-85ef-8c37993dc20d",
+        "amount": 250000,
+        "date": "2026-11-10",
+        "note": ""
+      }
+    ],
+    "recurring": [
+      {
+        "id": "5b60af36-3226-4ae3-b405-a090104cbed7",
+        "createdAt": 1798367494907,
+        "updatedAt": 1798367494907,
+        "type": "expense",
+        "amount": 15000,
+        "walletId": "685a1829-f83e-4b22-8661-1a330db50330",
+        "categoryId": "cat-belanja",
+        "note": "Langganan",
+        "frequency": "monthly",
+        "startDate": "2026-12-01",
+        "nextIndex": 1,
+        "active": true
+      }
+    ],
+    "settings": {
+      "theme": "dark",
+      "reducedMotion": false,
+      "liteMode": false,
+      "hideBalance": false,
+      "compactNumbers": false,
+      "monthStartDay": 25,
+      "warnAt": 75,
+      "snapshotLimit": 5,
+      "dailyBudget": true,
+      "shortcuts": true,
+      "haptics": true
+    }
+  }
+}

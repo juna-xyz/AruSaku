@@ -3,6 +3,38 @@
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/); versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.1.0] - 2026-12-27
+
+Aplikasi Android dan perombakan performa. Data dan backup dari versi 1.0 tetap dapat dipakai.
+
+### Ditambahkan
+
+- **Aplikasi Android** (Android 8.0+): seluruh isinya ada di dalam APK, tanpa izin internet, dengan pemilih
+  file, penyimpanan, dan berbagi bawaan Android, tombol Kembali, serta salinan pemulihan harian.
+- Halaman unduhan Android berisi ukuran, checksum, dan cara memasang, panduan pindah dari versi web, serta
+  ajakan kecil di akhir Beranda yang bisa ditunda 30 hari atau dimatikan.
+- **Kunci aplikasi** opsional: biometrik atau kunci layar ponsel di Android, PIN di web, dengan kunci
+  otomatis. Batasannya dijelaskan di `SECURITY.md`.
+- **Kalkulator** di kolom nominal, misalnya `12.000+5000×2`.
+- **Favorit** untuk mengisi form dengan sekali ketuk.
+- **Jatah harian** dari sisa anggaran total, mengikuti awal bulan yang dipilih; bisa dimatikan.
+- **Periksa file backup** tanpa mengubah data, status backup yang lebih jelas, dan tombol menyelamatkan data ke
+  file bila database gagal dibuka.
+- Grafik tren yang bisa dipilih dengan ketukan atau keyboard; baris kategori membuka transaksinya.
+- Pintasan keyboard dan menu samping berkelompok di desktop.
+
+### Diubah
+
+- Saldo, laporan, dan anggaran dihitung dari ringkasan per bulan di memori, bukan membaca ulang semua
+  transaksi. Hasil pengukuran ada di `docs/PERFORMANCE.md`.
+- Snapshot ditulis tanpa mengunci data, dan isinya disimpan terpisah dari daftarnya (skema database versi 2).
+- Penulisan baru dianggap selesai setelah tersimpan di disk.
+- PDF menampilkan aksara Latin lengkap, Yunani, Kiril, dan simbol umum.
+
+### Pengujian
+
+- CI menjalankan test browser di Chromium, Firefox, dan WebKit serta membangun aplikasi Android.
+
 ## [1.0.1] - 2026-12-27
 
 Perbaikan hasil audit bug dan keamanan.

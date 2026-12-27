@@ -1,14 +1,37 @@
+import { CircleCheck } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { MAX_FILE_BYTES, parseBackup, PasswordRequired } from '../../backup/format'
 import { applyImport, BACKLOG_LIMIT, previewImport, type ImportOptions } from '../../backup/restore'
 import { readData, type Data } from '../../db/data'
+import { setSettings } from '../../db/settings'
 import { formatDate } from '../../lib/date'
-import { Field, Segmented } from '../../ui/bits'
+import { NATIVE } from '../../lib/platform'
+import { Field, Money, Segmented } from '../../ui/bits'
 import { attempt, confirm, errorMessage } from '../../ui/feedback'
 
 interface Loaded {
   data: Data
   preview: ReturnType<typeof previewImport>
+}
+
+const covers = (p: Loaded['preview']) => p.recorded > 0 && !p.missing && !p.conflicts
+
+/** The verdict on the file itself, before any question about restoring it. */
+function Verdict({ preview }: { preview: Loaded['preview'] }) {
+  const behind = preview.missing + preview.conflicts
+  return (
+    <p className="flex gap-2 text-sm font-semibold">
+      <CircleCheck size={18} className="shrink-0 text-primary" aria-hidden />
+      <span>
+        File utuh dan bisa dipulihkan.{' '}
+        {!preview.recorded
+          ? ''
+          : covers(preview)
+            ? 'Semua data di perangkat ini ada di dalamnya, jadi dicatat sebagai backup terbaru.'
+            : `${behind} data di perangkat ini berbeda atau belum ada di dalamnya.`}
+      </span>
+    </p>
+  )
 }
 
 export function ImportPanel() {
@@ -18,6 +41,7 @@ export function ImportPanel() {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [restored, setRestored] = useState<{ transactions: number; wallets: number; balance: number }>()
   const [options, setOptions] = useState<ImportOptions>({
     mode: 'merge',
     conflict: 'newer',
@@ -37,7 +61,11 @@ export function ImportPanel() {
     setError('')
     try {
       const data = await parseBackup(content, secret)
-      setLoaded({ data, preview: previewImport(await readData(), data) })
+      const checkedAt = Date.now()
+      const preview = previewImport(await readData(), data)
+      setLoaded({ data, preview })
+      // The best proof there is of a good backup: a file that came back, intact and complete.
+      if (covers(preview)) await setSettings({ lastBackupAt: checkedAt })
       setNeedsPassword(false)
     } catch (cause) {
       if (cause instanceof PasswordRequired) setNeedsPassword(true)
@@ -52,6 +80,7 @@ export function ImportPanel() {
     event.target.value = ''
     if (!file) return
     reset()
+    setRestored(undefined)
     if (file.size > MAX_FILE_BYTES) return setError('File terlalu besar untuk backup AruSaku')
     try {
       const content = await file.text()
@@ -72,15 +101,39 @@ export function ImportPanel() {
       confirmLabel: 'Pulihkan',
       danger: replace,
     })
-    if (ok && loaded && (await attempt(() => applyImport(loaded.data, options), 'Data dipulihkan'))) reset()
+    if (!ok || !loaded) return
+    const work = async () => {
+      await applyImport(loaded.data, options)
+      const now = previewImport({ ...loaded.data, transactions: [] }, await readData())
+      setRestored({ ...now.counts, balance: now.balance })
+    }
+    if (await attempt(work, 'Data dipulihkan')) reset()
   }
 
   return (
     <section className="space-y-3">
-      <h2>Pulihkan dari file</h2>
+      <div>
+        <h2>Periksa atau pulihkan file</h2>
+        <p className="text-sm text-muted">
+          File diperiksa dulu. Data baru berubah setelah kamu memilih Pulihkan.
+        </p>
+      </div>
       <Field label="Pilih file backup (.json)">
-        <input type="file" accept=".json,application/json" className="input py-2" onChange={choose} />
+        <input
+          type="file"
+          // Android hides files whose type it does not know, and chat apps often drop the type.
+          accept={NATIVE ? undefined : '.json,application/json'}
+          className="input py-2"
+          onChange={choose}
+        />
       </Field>
+      {restored && (
+        <p className="panel text-sm">
+          Sekarang ada <strong>{restored.transactions} transaksi</strong> di {restored.wallets} dompet, dengan
+          total saldo <Money value={restored.balance} className="font-bold" />. Cocokkan dengan perangkat
+          asal.
+        </p>
+      )}
       <div aria-live="polite">
         {busy && <p className="text-sm text-muted">Memeriksa file…</p>}
         {error && <p className="text-sm font-semibold text-danger">{error}</p>}
@@ -109,6 +162,7 @@ export function ImportPanel() {
       )}
       {loaded && (
         <div className="panel space-y-3">
+          <Verdict preview={loaded.preview} />
           <div>
             <p className="font-bold">Pratinjau impor</p>
             <p className="text-sm">
@@ -118,7 +172,8 @@ export function ImportPanel() {
               , {loaded.preview.counts.wallets} dompet, {loaded.preview.counts.categories} kategori,{' '}
               {loaded.preview.counts.budgets} anggaran, {loaded.preview.counts.goals} target,{' '}
               {loaded.preview.counts.goalEntries} catatan tabungan, {loaded.preview.counts.recurring} jadwal
-              berulang.
+              berulang, {loaded.preview.counts.templates} favorit. Total saldo{' '}
+              <Money value={loaded.preview.balance} />.
             </p>
             {loaded.preview.backlog > 0 && (
               <p className="text-sm font-semibold text-amber">

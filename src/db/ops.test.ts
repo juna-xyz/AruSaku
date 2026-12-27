@@ -1,5 +1,5 @@
 import Dexie from 'dexie'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { walletBalances } from '../domain/finance'
 import { goalSaved } from '../domain/planning'
 import { ArusDB, db, snapshotInUpgrade } from './db'
@@ -15,6 +15,7 @@ import {
   restoreTransaction,
   runRecurring,
   saveGoal,
+  saveTemplate,
   saveWallet,
   setBudget,
   setRecurringActive,
@@ -215,18 +216,104 @@ describe('changes from another tab', () => {
   })
 })
 
+describe('favourites', () => {
+  const template = { ...expense(), name: 'Kopi pagi' }
+  const save = async () => {
+    await saveTemplate(template)
+    return (await db.templates.toArray())[0]!
+  }
+
+  it('is separate from the transaction it was made from', async () => {
+    const tx = (await db.transactions.get(await addTransaction(expense())))!
+    await saveTemplate({ ...tx, name: 'Pertama' })
+    await saveTemplate({ ...tx, name: 'Kedua' })
+    const saved = await db.templates.toArray()
+    expect(saved.map((t) => t.name).sort()).toEqual(['Kedua', 'Pertama'])
+    expect(saved.map((t) => t.id)).not.toContain(tx.id)
+  })
+
+  it('stores only template fields and checks what they point to', async () => {
+    expect(await save()).not.toHaveProperty('date')
+    await expect(saveTemplate({ ...template, walletId: 'hilang' })).rejects.toThrow('Dompet')
+    await expect(saveTemplate({ ...template, name: ' ' })).rejects.toThrow('Nama')
+  })
+
+  it('follows a replaced category and keeps its wallet from being deleted', async () => {
+    const { id } = await save()
+    await saveWallet({ name: 'Dua', kind: 'cash', icon: 'cash', color: '#2f6b4f', openingBalance: 0 })
+    await expect(deleteWallet('wallet-tunai')).rejects.toThrow('favorit')
+    await expect(deleteCategory('cat-makanan')).rejects.toThrow('pengganti')
+    await deleteCategory('cat-makanan', 'cat-belanja')
+    expect((await db.templates.get(id))!.categoryId).toBe('cat-belanja')
+  })
+})
+
 describe('schema migration', () => {
-  it('snapshots existing records before an upgrade and preserves them', async () => {
-    const name = 'migration-test'
-    const v1 = new ArusDB(name)
-    await v1.open()
-    await v1.transactions.add({ ...expense(), id: 'keep', createdAt: 1, updatedAt: 1, deletedAt: 0 })
+  const name = 'migration-test'
+  const record = { ...expense(), id: 'keep', createdAt: 1, updatedAt: 1, deletedAt: 0 }
+
+  /** A database exactly as 1.0.1 leaves it. */
+  async function released() {
+    const v1 = new Dexie(name)
+    v1.version(1).stores({
+      wallets: 'id',
+      categories: 'id',
+      transactions: 'id, [date+time], date, deletedAt, walletId, toWalletId, categoryId, &occurrenceKey',
+      budgets: 'id',
+      goals: 'id',
+      goalEntries: 'id, goalId',
+      recurring: 'id',
+      settings: 'key',
+      snapshots: 'id, createdAt',
+    })
+    await v1.table('transactions').add(record)
+    await v1.table('settings').add({ key: 'monthStartDay', value: 25 })
+    const old = { id: 'old', createdAt: 5, reason: 'Otomatis', size: 2, transactions: 1, payload: '{"a":1}' }
+    await v1.table('snapshots').add(old)
     v1.close()
+  }
+
+  afterEach(() => Dexie.delete(name))
+
+  it('upgrades a 1.0.1 database without losing records or snapshots', async () => {
+    await released()
+    const now = new ArusDB(name)
+    expect(await now.transactions.toArray()).toEqual([record])
+    expect(await now.settings.get('monthStartDay')).toEqual({ key: 'monthStartDay', value: 25 })
+    const snapshots = await now.snapshots.orderBy('createdAt').toArray()
+    expect(snapshots.map((s) => s.reason)).toEqual(['Otomatis', 'Sebelum migrasi database'])
+    expect(snapshots.some((s) => 'payload' in s)).toBe(false)
+    expect((await now.snapshotData.get('old'))!.payload).toBe('{"a":1}')
+    const copy = JSON.parse((await now.snapshotData.get(snapshots[1]!.id))!.payload)
+    expect(copy.transactions).toEqual([record])
+    now.close()
+  })
+
+  it('leaves the old database intact when the upgrade fails, and succeeds on the next try', async () => {
+    await released()
+    const uuid = vi.spyOn(crypto, 'randomUUID').mockImplementationOnce(() => {
+      throw new Error('mati di tengah jalan')
+    })
+    const broken = new ArusDB(name)
+    await expect(broken.open()).rejects.toThrow('mati di tengah jalan')
+    broken.close()
+    uuid.mockRestore()
+    expect((await indexedDB.databases()).find((d) => d.name === name)!.version).toBe(10)
+    const retry = new ArusDB(name)
+    expect(await retry.transactions.toArray()).toEqual([record])
+    expect(await retry.snapshots.count()).toBe(2)
+    retry.close()
+  })
+
+  it('snapshots existing records before a later upgrade changes them', async () => {
+    const current = new ArusDB(name)
+    await current.transactions.add(record)
+    current.close()
 
     class NextDB extends ArusDB {
       constructor() {
         super(name)
-        this.version(2)
+        this.version(3)
           .stores({})
           .upgrade(async (tx) => {
             await snapshotInUpgrade(tx)
@@ -234,12 +321,10 @@ describe('schema migration', () => {
           })
       }
     }
-    const v2 = new NextDB()
-    await v2.open()
-    expect((await v2.transactions.get('keep'))!.note).toBe('migrated')
-    const [snapshot] = await v2.snapshots.toArray()
+    const next = new NextDB()
+    expect((await next.transactions.get('keep'))!.note).toBe('migrated')
+    const [snapshot] = await next.snapshotData.toArray()
     expect(JSON.parse(snapshot!.payload).transactions[0]).toMatchObject({ id: 'keep', note: '' })
-    v2.close()
-    await Dexie.delete(name)
+    next.close()
   })
 })

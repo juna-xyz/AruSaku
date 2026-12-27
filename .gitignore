@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-android/
 dev-dist/
 coverage/
 test-results/
@@ -17,3 +18,4 @@ arusaku-backup*.json
 
 # Local agent/editor settings
 .claude/
+release/

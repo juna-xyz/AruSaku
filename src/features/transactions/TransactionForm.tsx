@@ -1,9 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState, type FormEvent } from 'react'
-import { db } from '../../db/db'
-import { useBalances, useCategories, useSettings, useWallets } from '../../db/hooks'
+import { Star } from 'lucide-react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useAll, useBalances, useCategories, useLedger, useSettings, useWallets } from '../../db/hooks'
 import { addTransaction, runRecurring, undoAdd, updateTransaction, type TxInput } from '../../db/ops'
-import type { Frequency, Transaction, TxType } from '../../domain/types'
+import type { Frequency, Template, Transaction, TxFields, TxType } from '../../domain/types'
 import { nowTime, todayISO } from '../../lib/date'
 import { formatIDR } from '../../lib/money'
 import { AmountInput, Field, Segmented } from '../../ui/bits'
@@ -43,20 +42,30 @@ export default function TransactionForm({
   const wallets = useWallets()
   const categories = useCategories()
   const balances = useBalances()
-  const usage = useLiveQuery(async () => {
-    const recent = await db.transactions.orderBy('[date+time]').reverse().limit(300).toArray()
+  const ledger = useLedger()
+  const templates = useAll<Template>('templates')
+  /** How often each category was used in the latest months, enough of them to be telling. */
+  const usage = useMemo(() => {
     const counts = new Map<string, number>()
-    for (const t of recent) if (t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1)
+    let seen = 0
+    for (const month of [...(ledger?.keys() ?? [])].sort().reverse()) {
+      if (seen >= 300) break
+      for (const { categoryId, count } of ledger!.get(month)!.flows) {
+        counts.set(categoryId!, (counts.get(categoryId!) ?? 0) + count)
+        seen += count
+      }
+    }
     return counts
-  })
+  }, [ledger])
 
-  const source = request.tx
-  const editing = request.mode === 'edit' ? source : undefined
+  const start = request.mode === 'new' ? request : undefined
+  const source = request.mode === 'new' ? undefined : request.tx
+  const editing = request.mode === 'edit' ? request.tx : undefined
   // One id per opened form, so a double submit cannot create two records.
   const [formId] = useState(() => crypto.randomUUID())
-  const [type, setType] = useState<TxType>(source?.type ?? request.type ?? 'expense')
+  const [type, setType] = useState<TxType>(source?.type ?? start?.type ?? 'expense')
   const [amount, setAmount] = useState(source?.amount ?? 0)
-  const [walletId, setWalletId] = useState(source?.walletId ?? request.walletId ?? '')
+  const [walletId, setWalletId] = useState(source?.walletId ?? start?.walletId ?? '')
   const [toWalletId, setToWalletId] = useState(source?.toWalletId ?? '')
   const [categoryId, setCategoryId] = useState(source?.categoryId ?? '')
   const [date, setDate] = useState(editing?.date ?? todayISO())
@@ -66,7 +75,7 @@ export default function TransactionForm({
   const [error, setError] = useState('')
   const saving = useRef(false)
 
-  if (!wallets || !categories || !usage) return null
+  if (!wallets || !categories || !ledger || !templates) return null
 
   const choices = wallets.filter(
     (w) => !w.archived || w.id === source?.walletId || w.id === source?.toWalletId,
@@ -86,6 +95,21 @@ export default function TransactionForm({
 
   const after = (balances?.get(wallet.id) ?? 0) - effect(editing, wallet.id) - amount
   const insufficient = type !== 'income' && amount > 0 && after < 0
+
+  // One that points at an archived wallet or category would quietly fall back to another.
+  const usable = templates.filter(
+    (t) =>
+      [t.walletId, t.toWalletId].every((id) => !id || wallets.some((w) => w.id === id && !w.archived)) &&
+      (!t.categoryId || categories.some((c) => c.id === t.categoryId && !c.archived)),
+  )
+  const prefill = (t: TxFields) => {
+    setType(t.type)
+    setAmount(t.amount)
+    setWalletId(t.walletId)
+    setToWalletId(t.toWalletId ?? '')
+    setCategoryId(t.categoryId ?? '')
+    setNote(t.note)
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -159,13 +183,24 @@ export default function TransactionForm({
   return (
     <Dialog title={editing ? 'Ubah transaksi' : 'Tambah transaksi'} onClose={onClose}>
       <form onSubmit={submit} className="space-y-3" noValidate>
+        {!editing && usable.length > 0 && (
+          <div role="group" aria-label="Isi dari favorit" className="-mx-4 flex gap-1.5 overflow-x-auto px-4">
+            {usable.map((t) => (
+              <button key={t.id} type="button" className="chip shrink-0" onClick={() => prefill(t)}>
+                <Star size={15} className="text-primary" aria-hidden />
+                <span className="max-w-40 truncate">{t.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <Segmented label="Jenis transaksi" options={TYPES} value={type} onChange={setType} />
         <AmountInput value={amount} onChange={setAmount} large />
 
         {type !== 'transfer' && (
           <fieldset>
             <legend className="label">Kategori</legend>
-            <div className="grid grid-cols-4 gap-1.5">
+            {/* Four a row, fewer when the phone's own text size asks for it: `ch` follows that, `rem` does not. */}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(max(calc(25%-0.3125rem),8ch),1fr))] gap-1.5 text-xs font-semibold">
               {options.map((c) => (
                 <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-1 py-1.5">
                   <input
@@ -191,25 +226,29 @@ export default function TransactionForm({
             <p className="text-sm text-muted">Buat dompet kedua di menu Dompet untuk melakukan transfer.</p>
           ))}
 
-        <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-          <Field label="Tanggal">
-            <input
-              type="date"
-              className="input"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Jam">
-            <input
-              type="time"
-              className="input"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              required
-            />
-          </Field>
+        <div className="flex flex-wrap gap-2">
+          <div className="min-w-[14ch] grow-3 basis-0">
+            <Field label="Tanggal">
+              <input
+                type="date"
+                className="input"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </Field>
+          </div>
+          <div className="min-w-[9.5ch] grow-2 basis-0">
+            <Field label="Jam">
+              <input
+                type="time"
+                className="input"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                required
+              />
+            </Field>
+          </div>
         </div>
         <Field label="Catatan (opsional)">
           <input className="input" value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} />
@@ -231,7 +270,8 @@ export default function TransactionForm({
           </Field>
         )}
 
-        <div className="sticky bottom-0 -mx-4 bg-surface px-4 pt-2">
+        {/* Reaches to the edge itself, so the system's navigation bar never covers the button. */}
+        <div className="sticky bottom-0 -mx-4 -mb-[max(1rem,env(safe-area-inset-bottom))] bg-surface px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div aria-live="polite">
             {insufficient && (
               <p className="mb-2 text-sm font-semibold text-amber">

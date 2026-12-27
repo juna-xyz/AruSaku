@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">AruSaku</string>
+    <string name="unlock_title">Buka AruSaku</string>
+    <string name="unlock_subtitle">Konfirmasi bahwa ini kamu</string>
+    <!-- Shown by Capacitor on a phone without any WebView. -->
+    <string name="no_webview_text" tools:ignore="UnusedResources">AruSaku membutuhkan Android System WebView. Pasang atau aktifkan, lalu buka lagi.</string>
+</resources>

@@ -15,6 +15,7 @@ const securityHeaders = Object.fromEntries(
 
 // jsPDF lazily imports these for HTML/SVG rendering, which AruSaku never uses.
 const unused = fileURLToPath(new URL('./src/export/unused.ts', import.meta.url))
+const absent = fileURLToPath(new URL('./src/native/absent.ts', import.meta.url))
 
 // Bundled libraries require their license text to ship with the app. The list follows what is actually
 // bundled (app and worker chunks); the font (imported from CSS) and the service worker are added by hand.
@@ -48,22 +49,59 @@ function thirdPartyLicenses(emit: boolean): Plugin {
         const text = file ? readFileSync(new URL(file, dir), 'utf8').trim() : ''
         return `## ${name} ${pkg.version} (${pkg.license ?? '?'})\n\n${text}\n`
       })
+      // The PDF font is vendored in the source tree, so no package scan finds it.
+      const font = readFileSync(new URL('./src/export/fonts/OFL.txt', import.meta.url), 'utf8').trim()
+      sections.push(`## Noto Sans, Noto Sans Math, Noto Sans Symbols 2 (subset) (OFL-1.1)\n\n${font}\n`)
       this.emitFile({ type: 'asset', fileName: 'licenses.txt', source: sections.join('\n') })
     },
   }
 }
 
-export default defineConfig({
-  resolve: { alias: { html2canvas: unused, canvg: unused, dompurify: unused } },
+/** What only the Android bundle needs. */
+const insideApp: Plugin = {
+  name: 'inside-app',
+  // There are no response headers here, so the same policy travels in the page itself.
+  transformIndexHtml: () => [
+    {
+      tag: 'meta',
+      attrs: {
+        'http-equiv': 'Content-Security-Policy',
+        content: securityHeaders['Content-Security-Policy']!.replace(/; frame-ancestors[^;]*/, ''),
+      },
+      injectTo: 'head-prepend',
+    },
+  ],
+  // Shown instead of the app when Android System WebView is too old to run it.
+  generateBundle() {
+    const source = readFileSync(new URL('./src/native/webview-lama.html', import.meta.url), 'utf8')
+    this.emitFile({ type: 'asset', fileName: 'webview-lama.html', source })
+  },
+}
+
+// `--mode android` builds what ships inside the Android app: no service worker, plus the native bridge.
+export default defineConfig(({ mode }) => ({
+  resolve: {
+    alias: {
+      html2canvas: unused,
+      canvg: unused,
+      dompurify: unused,
+      ...(mode !== 'android' && { '@capacitor/core': absent, '@capacitor/app': absent }),
+    },
+  },
   worker: { format: 'es', plugins: () => [thirdPartyLicenses(false)] },
   // Inlined `data:` assets would be blocked by the CSP.
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    outDir: mode === 'android' ? 'dist-android' : 'dist',
+  },
   preview: { headers: securityHeaders },
   plugins: [
     react(),
     tailwindcss(),
     thirdPartyLicenses(true),
+    mode === 'android' && insideApp,
     VitePWA({
+      disable: mode === 'android',
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
@@ -87,7 +125,7 @@ export default defineConfig({
       // Everything is precached (including lazy export chunks) so reports work offline.
       // Workbox only manages Cache Storage; IndexedDB user data is never touched.
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest}', 'licenses.txt'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,webmanifest}', 'licenses.txt'],
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,vietnamese}-*.woff2'],
         navigateFallback: '/index.html',
         // Real files must not be answered with the app shell.
@@ -96,4 +134,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))

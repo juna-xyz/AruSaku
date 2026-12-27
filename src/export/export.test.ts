@@ -1,11 +1,12 @@
+import { readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Data } from '../db/data'
 import { defaultCategories, defaultWallets } from '../db/defaults'
 import { DEFAULT_PREFERENCES } from '../db/settings'
 import type { Transaction } from '../domain/types'
 import { escapeCell, toCSV } from './csv'
-import { buildPdf, printable } from './pdf'
+import { buildPdf, printable, toPdf } from './pdf'
 import { buildReport } from './report'
 import { toXlsx } from './xlsx'
 
@@ -38,6 +39,7 @@ const data: Data = {
   goals: [],
   goalEntries: [],
   recurring: [],
+  templates: [],
   settings: DEFAULT_PREFERENCES,
 }
 const january = { start: '2026-01-01', end: '2026-01-31' }
@@ -111,6 +113,66 @@ describe('pdf', () => {
     const pages = doc.getNumberOfPages()
     expect(pages).toBeGreaterThan(3)
     expect(doc.output()).toContain(`Halaman ${pages} dari ${pages}`)
-    expect(printable('Kopi \u2615 \u2014 enak')).toBe('Kopi ? - enak')
+  })
+  it('drops emoji and invisible characters, tidying what is left', () => {
+    expect(printable('Kopi \u2615 \u2014 enak')).toBe('Kopi - enak')
+    expect(printable('Liburan 🏝️ keluarga 👨‍👩‍👧 👍🏽 🇮🇩')).toBe('Liburan keluarga')
+    expect(printable('☝🏽 1️⃣')).toBe('1')
+    expect(printable('🎉🎂')).toBe('(emoji)')
+    expect(printable('')).toBe('')
+  })
+  it('composes accents and marks what no font can draw', () => {
+    expect(printable('Cafe\u0301 © ½')).toBe('Café © ½')
+    expect(printable('寿司 Ω')).toBe('?? ?')
+  })
+})
+
+/** What a PDF reader extracts from the text drawn with an embedded font: glyph ids mapped back. */
+function embeddedText(pdf: string) {
+  const unicode = new Map(
+    [...pdf.matchAll(/^<([0-9a-f]{4})><([0-9a-f]{4})>$/gm)].map((m) => [
+      m[1],
+      String.fromCharCode(parseInt(m[2]!, 16)),
+    ]),
+  )
+  return [...pdf.matchAll(/<([0-9a-f]+)> Tj/g)].map((m) =>
+    m[1]!
+      .match(/.{4}/g)!
+      .map((glyph) => unicode.get(glyph) ?? '\ufffd')
+      .join(''),
+  )
+}
+
+describe('pdf beyond WinAnsi', () => {
+  const file = readFileSync(new URL('./fonts/noto-sans-subset.ttf', import.meta.url))
+  const notes = ['Dvořák', 'Đặng', 'Şirin', 'Ελληνικά', 'Привет Қазақ', '→ ✓ ≈ € • …', '“Kopi” – ₫ ★']
+  const unicode = {
+    ...report,
+    walletLabel: 'Dompet Łódź',
+    expenseByCategory: [{ ...report.expenseByCategory[0]!, name: 'Продукты' }],
+    rows: notes.map((note) => ({ ...report.rows[0]!, note })),
+  }
+
+  it('embeds the font and keeps names and notes readable', () => {
+    const text = embeddedText(buildPdf(unicode, file.toString('latin1')).output())
+    for (const expected of [...notes, 'Dompet Łódź · Semua kategori', 'Продукты'])
+      expect(text).toContain(expected)
+  })
+  it('keeps a wallet named only with emoji visible in a transfer', () => {
+    const rows = [{ ...report.rows[0]!, wallet: 'Tunai', toWallet: '💰', note: '🎉' }]
+    const output = buildPdf({ ...report, rows }).output()
+    expect(output).toContain('Tunai > \\(emoji\\)')
+    expect(output).toContain('\\(emoji\\)')
+  })
+  it('fetches the font only when the report needs it', async () => {
+    const fetch = vi.fn(async () => new Response(new Uint8Array(file)))
+    vi.stubGlobal('fetch', fetch)
+    const rows = [{ ...report.rows[0]!, note: '“Kopi” … 🎉' }]
+    const ordinary = await (await toPdf({ ...report, rows })).text()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(ordinary).not.toContain('NotoSans')
+    expect(await (await toPdf(unicode)).text()).toContain('/BaseFont /NotoSans')
+    expect(fetch).toHaveBeenCalledOnce()
+    vi.unstubAllGlobals()
   })
 })

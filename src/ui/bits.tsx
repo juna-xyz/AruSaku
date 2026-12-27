@@ -1,6 +1,7 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Check } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowLeft, Calculator, ChevronLeft, ChevronRight, Check } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useSettings } from '../db/hooks'
+import { calculate } from '../lib/calc'
 import { formatDigits, formatIDR, parseDigits } from '../lib/money'
 import { Link } from '../app/router'
 import { COLORS, ICONS } from './icons'
@@ -67,6 +68,18 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   )
 }
 
+const CALC_KEYS = [
+  ['+', 'tambah'],
+  ['−', 'kurang'],
+  ['×', 'kali'],
+  ['÷', 'bagi'],
+  ['=', 'sama dengan'],
+] as const
+
+/** Keeps the amount field focused, and its sum open, while one of its buttons is tapped. */
+const keepFocus = (event: MouseEvent) => event.preventDefault()
+
+/** A Rupiah field that also works out sums such as "12.000+5000*2". */
 export function AmountInput({
   value,
   onChange,
@@ -78,34 +91,134 @@ export function AmountInput({
   label?: string
   large?: boolean
 }) {
+  const input = useRef<HTMLInputElement>(null)
+  const resultId = useId()
+  // A sum as the user typed it. `text` is null once it has collapsed into its result.
+  const [draft, setDraft] = useState<{ text: string | null; value: number; error?: string } | null>(null)
+  const [keys, setKeys] = useState(false)
+  // A value the parent set itself (prefill, reset) replaces whatever was being typed.
+  if (draft && draft.value !== value) setDraft(null)
+
+  const expression = draft?.text ?? null
+  const shown = expression ?? (value ? formatDigits(value) : '')
+  const error = draft?.error
+
+  // Native validation keeps an unreadable sum from being saved as zero.
+  useEffect(() => input.current?.setCustomValidity(error ?? ''), [error])
+
+  function edit(typed: string) {
+    const text = typed.replaceAll('=', '')
+    const result = calculate(text)
+    if (result.kind === 'number') {
+      setDraft(null)
+      onChange(result.value)
+    } else if (result.kind === 'invalid') {
+      setDraft({ text, value: 0, error: result.error })
+      onChange(0)
+    } else {
+      // Typing "=" asks for the result right away.
+      setDraft({ text: text === typed ? text : null, value: result.value })
+      onChange(result.value)
+    }
+  }
+
+  const collapse = () => {
+    if (draft && !draft.error) setDraft({ text: null, value: draft.value })
+  }
+
+  function press(key: string) {
+    if (key === '=') return collapse()
+    // A second operator replaces the unfinished one.
+    const head = shown.replace(/[+\-−–×xX*÷/:\s]+$/, '')
+    if (!head) return
+    edit(head + key)
+    input.current?.focus()
+  }
+
+  function addThousands() {
+    if (expression === null) {
+      if (value) onChange(parseDigits(`${value}000`))
+    } else if (/\d$/.test(expression)) edit(`${expression}000`)
+  }
+
+  // A sum needs more room than a number; the line height stays so nothing below it moves.
+  const size = !large ? '' : expression === null ? 'text-2xl/9 min-[375px]:text-3xl' : 'text-xl/9'
+
   return (
     <div>
       <label className="label" htmlFor={`amount-${label}`}>
         {label}
       </label>
-      <div className="flex gap-2">
+      <div className={`flex gap-2 ${large ? 'max-[374px]:gap-1' : ''}`}>
         <div className="input flex items-center gap-2 focus-within:outline-2 focus-within:outline-primary">
           <span className="shrink-0 font-semibold text-muted">Rp</span>
           <input
+            ref={input}
             id={`amount-${label}`}
             data-autofocus
             inputMode="numeric"
             autoComplete="off"
-            className={`amount w-full min-w-0 bg-transparent outline-none ${large ? 'py-2 text-3xl' : 'py-2'}`}
+            // Long enough for any sum typed by hand; keeps a stray paste from stalling the parser.
+            maxLength={80}
+            className={`amount w-full min-w-0 bg-transparent py-2 outline-none ${size}`}
             placeholder="0"
-            value={value ? formatDigits(value) : ''}
-            onChange={(e) => onChange(parseDigits(e.target.value))}
+            value={shown}
+            onChange={(e) => edit(e.target.value)}
+            onBlur={collapse}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? resultId : undefined}
           />
         </div>
         <button
           type="button"
-          className="btn shrink-0"
-          onClick={() => value && onChange(parseDigits(`${value}000`))}
+          className={`btn shrink-0 ${large ? 'px-2 min-[375px]:px-3' : ''}`}
+          onMouseDown={expression === null ? undefined : keepFocus}
+          onClick={addThousands}
           aria-label="000, tambahkan tiga nol"
         >
           000
         </button>
+        {large && (
+          <button
+            type="button"
+            className="btn btn-icon"
+            onMouseDown={keepFocus}
+            onClick={() => setKeys(!keys)}
+            aria-label="Kalkulator"
+            aria-expanded={keys}
+          >
+            <Calculator size={20} aria-hidden />
+          </button>
+        )}
       </div>
+      {/* Hidden rather than removed after collapsing, so blurring never shifts the Save button. */}
+      <p
+        id={resultId}
+        aria-live="polite"
+        className={
+          draft
+            ? `mt-1 text-sm font-semibold tabular-nums ${error ? 'text-danger' : 'text-muted'} ${expression === null ? 'invisible' : ''}`
+            : ''
+        }
+      >
+        {draft && (error ?? `= ${formatIDR(draft.value)}`)}
+      </p>
+      {keys && (
+        <div role="group" aria-label="Operator hitung" className="mt-2 grid grid-cols-5 gap-2">
+          {CALC_KEYS.map(([key, name]) => (
+            <button
+              key={key}
+              type="button"
+              className="btn px-0 text-xl"
+              onMouseDown={keepFocus}
+              onClick={() => press(key)}
+              aria-label={name}
+            >
+              <span aria-hidden>{key}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -123,7 +236,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void
 }) {
   return (
-    <fieldset className="flex gap-1 rounded-xl bg-sunken p-1">
+    <fieldset className="flex flex-wrap gap-1 rounded-xl bg-sunken p-1">
       <legend className="sr-only">{label}</legend>
       {options.map(([key, text]) => (
         <label
@@ -148,11 +261,13 @@ export function Toggle({
   label,
   hint,
   checked,
+  disabled,
   onChange,
 }: {
   label: string
   hint?: string
   checked: boolean
+  disabled?: boolean
   onChange: (checked: boolean) => void
 }) {
   return (
@@ -166,6 +281,7 @@ export function Toggle({
         role="switch"
         className="size-6 shrink-0 accent-primary"
         checked={checked}
+        disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
     </label>

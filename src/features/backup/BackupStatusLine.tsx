@@ -3,7 +3,7 @@ import { useSettings } from '../../db/hooks'
 import { formatDate, toISO } from '../../lib/date'
 import { Link } from '../../app/router'
 
-const LOOK: Record<BackupStatus, { dot: string; text: string }> = {
+export const LOOK: Record<BackupStatus, { dot: string; text: string }> = {
   fresh: { dot: 'bg-primary', text: 'Backup terbaru' },
   stale: { dot: 'bg-amber', text: 'Backup sudah lama' },
   never: { dot: 'bg-danger', text: 'Belum pernah backup' },

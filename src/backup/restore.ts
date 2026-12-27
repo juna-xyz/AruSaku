@@ -1,9 +1,11 @@
 /** Import preview, merge planning, and the transactional restore. */
 import { db, dataTables } from '../db/db'
-import { readData, writeData, type Data } from '../db/data'
+import { writeData, type Data } from '../db/data'
 import { defaultCategories, defaultWallets } from '../db/defaults'
 import { setSettings } from '../db/settings'
 import { todayISO } from '../lib/date'
+import { sum } from '../lib/money'
+import { walletBalances } from '../domain/finance'
 import { countDue } from '../domain/planning'
 import type { Transaction } from '../domain/types'
 import { TABLES } from '../domain/validate'
@@ -59,6 +61,7 @@ export function previewImport(current: Data, incoming: Data, today = todayISO())
   let added = 0
   let identical = 0
   let conflicts = 0
+  let missing = 0
   for (const table of TABLES) {
     const local = new Map((current[table] as Row[]).map((r) => [r.id, r]))
     for (const row of incoming[table] as Row[]) {
@@ -66,13 +69,25 @@ export function previewImport(current: Data, incoming: Data, today = todayISO())
       if (!existing) added++
       else if (same(existing, row)) identical++
       else conflicts++
+      local.delete(row.id)
     }
+    missing += local.size
   }
   const dates = incoming.transactions.map((t) => t.date).sort()
   return {
     added,
     identical,
     conflicts,
+    /** Transactions on this device: without any, there is nothing the file could be a backup of. */
+    recorded: current.transactions.length,
+    /** Records on this device that the file does not have. */
+    missing,
+    balance: sum(
+      walletBalances(
+        incoming.wallets,
+        incoming.transactions.filter((t) => !t.deletedAt),
+      ).values(),
+    ),
     backlog: backlog(incoming, today),
     lookalikes: lookalikes(current, incoming).size,
     from: dates[0],
@@ -131,8 +146,7 @@ function mergeData(current: Data, incoming: Data, options: ImportOptions): Data 
 /** Snapshot first, then apply in one transaction: either everything lands or nothing changes. */
 export async function applyImport(incoming: Data, options: ImportOptions, reason = 'Sebelum impor') {
   await db.transaction('rw', db.tables, async () => {
-    await createSnapshot(reason)
-    const result = mergeData(await readData(), withoutFlood(incoming), options)
+    const result = mergeData(await createSnapshot(reason), withoutFlood(incoming), options)
     checkConsistency(result)
     await writeData(result)
     await setSettings({ lastChangeAt: Date.now(), dataSince: Date.now() })
@@ -146,13 +160,14 @@ export async function resetAll(removeSnapshots: boolean) {
     for (const table of dataTables()) await table.clear()
     await db.categories.bulkAdd(defaultCategories())
     await db.wallets.bulkAdd(defaultWallets())
-    if (removeSnapshots) await db.snapshots.clear()
+    if (removeSnapshots) await Promise.all([db.snapshots.clear(), db.snapshotData.clear()])
     await setSettings({
       dataSince: 0,
       lastChangeAt: 0,
       lastBackupAt: 0,
       remindedAt: 0,
       lastSnapshotAt: 0,
+      lastKeptAt: 0,
       lastWalletId: '',
       lastExpenseCategoryId: '',
       lastIncomeCategoryId: '',
