@@ -14,6 +14,7 @@ Versi yang diperbaiki hanya versi terbaru di branch `main`.
 - Tidak ada server aplikasi, akun, atau database jarak jauh. Data keuangan berada di IndexedDB browser.
 - Tidak ada analitik, iklan, pelacakan, atau telemetri.
 - Content Security Policy membatasi skrip, gaya, font, dan koneksi ke origin aplikasi sendiri.
+- Rantai pasok: dependency dikunci di lockfile, GitHub Actions dikunci ke commit, Dependabot dan CodeQL aktif.
 - File impor diperlakukan sebagai input tidak tepercaya: ukuran dibatasi, skema divalidasi per field, field
   asing dibuang, checksum diperiksa, dan penulisan dilakukan dalam satu transaksi setelah membuat snapshot.
 - Backup opsional dienkripsi dengan AES-256-GCM; kunci diturunkan dari password dengan PBKDF2-SHA-256
