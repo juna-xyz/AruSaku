@@ -14,3 +14,6 @@ playwright-report/
 # Never commit real financial data
 *.arusaku.json
 arusaku-backup*.json
+
+# Local agent/editor settings
+.claude/
