@@ -75,6 +75,7 @@ export default function Dashboard() {
     label: categories.get(c.categoryId)?.name ?? 'Tanpa kategori',
     color: categories.get(c.categoryId)?.color ?? '#6b6f6c',
     value: c.total,
+    href: `/transaksi?kategori=${c.categoryId}&dari=${period.start}&sampai=${period.end}`,
   }))
   const months = trend(history, { start: addMonths(period.start, -5), end: period.end })
 

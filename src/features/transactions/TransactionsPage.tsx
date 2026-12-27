@@ -4,6 +4,7 @@ import { useCategories, useLedger, useLookup, useWallets } from '../../db/hooks'
 import { findTransactions, type Sort } from '../../db/search'
 import type { Transaction, TxType } from '../../domain/types'
 import { Empty, Field, PageHeader, Segmented } from '../../ui/bits'
+import { isISODate } from '../../lib/date'
 import { formatDigits } from '../../lib/money'
 import { openTxForm } from './form-store'
 import { GroupedTransactions, TransactionRow } from './TransactionList'
@@ -17,10 +18,17 @@ export default function TransactionsPage() {
   const ledger = useLedger()
   const [search, setSearch] = useState('')
   const [type, setType] = useState<TxType | 'all'>('all')
-  const [walletId, setWalletId] = useState(() => new URLSearchParams(location.search).get('dompet') ?? '')
-  const [categoryId, setCategoryId] = useState('')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  const [params] = useState(() => new URLSearchParams(location.search))
+  const dateParam = (key: string) => {
+    const value = params.get(key)
+    return isISODate(value) ? value : ''
+  }
+  const [walletId, setWalletId] = useState(() => params.get('dompet') ?? '')
+  const [categoryId, setCategoryId] = useState(() => params.get('kategori') ?? '')
+  const [from, setFrom] = useState(() => dateParam('dari'))
+  const [to, setTo] = useState(() => dateParam('sampai'))
+  // Arriving through a filtered link shows the filters, so a shortened list is not mistaken for all.
+  const [linked] = useState(() => !!(walletId || categoryId || from || to))
   const [sort, setSort] = useState<Sort>('newest')
   const [limit, setLimit] = useState(PAGE)
   const query = useDeferredValue(search.trim().toLowerCase())
@@ -96,7 +104,7 @@ export default function TransactionsPage() {
         </select>
       </div>
 
-      <details className="my-2">
+      <details className="my-2" open={linked}>
         <summary className="btn btn-ghost -ml-3 list-none">
           <SlidersHorizontal size={16} aria-hidden /> Filter{filters ? ` (${filters} aktif)` : ''}
         </summary>
@@ -140,6 +148,11 @@ export default function TransactionsPage() {
           <Field label="Sampai tanggal">
             <input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} />
           </Field>
+          {filters > 0 && (
+            <button type="button" className="btn sm:col-span-2" onClick={reset}>
+              Hapus filter
+            </button>
+          )}
         </div>
       </details>
 

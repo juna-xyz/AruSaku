@@ -46,6 +46,7 @@ function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
       label: categories.get(c.categoryId)?.name ?? 'Tanpa kategori',
       color: categories.get(c.categoryId)?.color ?? '#6b6f6c',
       value: c.total,
+      href: `/transaksi?kategori=${c.categoryId}&dari=${range.start}&sampai=${range.end}`,
     }))
   const delta = (value: number | null) =>
     value === null ? 'tidak ada pembanding' : `${value > 0 ? 'naik' : 'turun'} ${percent(Math.abs(value))}`
