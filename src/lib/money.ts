@@ -30,9 +30,10 @@ export const formatDigits = (n: number) => digits.format(n)
 
 /** Reads the digits of a typed amount ("Rp 25.000" → 25000); validation rejects oversized values. */
 export const parseDigits = (input: string) =>
-  // A pasted ",00" tail is a decimal part, not two more digits.
+  // A pasted ",00" or "25,000.00" tail is a decimal part, not two more digits.
   Number(
     input
+      .replace(/(,\d{3})\.\d{1,2}(?!\d)\D*$/, '$1')
       .replace(/,\d{1,2}(?!\d)\D*$/, '')
       .replace(/\D/g, '')
       .slice(0, 13),

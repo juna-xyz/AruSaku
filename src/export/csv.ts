@@ -3,9 +3,10 @@ import type { ReportData } from './report'
 /** Spreadsheet apps execute cells that start with these, so prefix such text with an apostrophe. */
 export const escapeCell = (value: string | number) => {
   let text = String(value)
-  // Also after a comma or tab, which become cell borders if the file is opened with the wrong delimiter.
-  // ",-" followed by a space or nothing is ordinary price notation and is left alone.
-  if (typeof value === 'string') text = text.replace(/^(?=[=+\-@\t\r])|([,\t] *)(?=[=+@]|-[A-Za-z(])/g, "$1'")
+  // Also after a comma, tab or line break, which become cell borders if the file is opened with the
+  // wrong delimiter. ",-" followed by a space or nothing is ordinary price notation and is left alone.
+  if (typeof value === 'string')
+    text = text.replace(/^(?=[=+\-@\t\r\n])|([,\t\r\n][ "]*)(?=[=+@]|-(?![ \r\n]|$))/g, "$1'")
   return /[";\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 

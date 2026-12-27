@@ -51,11 +51,15 @@ describe('untrusted input', () => {
     expect(parseDigits('Rp25.000,00')).toBe(25_000)
     expect(parseDigits('Rp25.000,-')).toBe(25_000)
     expect(parseDigits('1.0005')).toBe(10_005)
+    expect(parseDigits('Rp 25,000.00')).toBe(25_000)
+    expect(parseDigits('250.00')).toBe(25_000)
   })
 
   it('neutralises formulas in CSV cells, including after other delimiters', () => {
     expect(escapeCell('=1+1')).toBe("'=1+1")
     expect(escapeCell('x,=1+1')).toBe("x,'=1+1")
+    expect(escapeCell('x\n=1+1')).toBe('"x\n\'=1+1"')
+    expect(escapeCell('x,-1+1')).toBe("x,'-1+1")
     expect(escapeCell('Rp5.000,- saja')).toBe('Rp5.000,- saja')
     expect(escapeCell(-5000)).toBe('-5000')
   })
