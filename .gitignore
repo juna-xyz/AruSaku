@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+test-results/
+playwright-report/
+.lighthouseci/
+*.log
+.env
+.env.*
+.vercel/
+.claude/settings.local.json
+.serena/
+# Never commit real financial data
+*.arusaku.json
+arusaku-backup*.json
