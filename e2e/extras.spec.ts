@@ -143,13 +143,19 @@ test.describe('the Android card', () => {
     await expect(page.getByText(/belum tersedia/)).toBeVisible()
   })
 
-  test('links to the APK on Android and can be put off or removed', async ({ page }) => {
+  test('offers each device what it can use', async ({ page }, { project }) => {
     test.skip(!release, 'No release is published')
     await open(page)
-    await expect(card(page).getByRole('link', { name: 'Unduh aplikasi' })).toHaveAttribute(
-      'href',
-      release!.apk,
-    )
+    await expect(page.getByRole('heading', { name: 'Anggaran' })).toBeVisible()
+    const link = card(page).getByRole('link', { name: 'Unduh aplikasi' })
+    if (project.name === 'webkit') await expect(card(page)).toHaveCount(0)
+    else await expect(link).toHaveAttribute('href', project.name === 'mobile' ? release!.apk : '/android')
+  })
+
+  test('can be put off or removed', async ({ page }, { project }) => {
+    test.skip(!release, 'No release is published')
+    test.skip(project.name === 'webkit', 'An iPhone never sees the card')
+    await open(page)
     await card(page).getByRole('button', { name: 'Nanti saja' }).click()
     await expect(card(page)).toHaveCount(0)
     await page.reload()
