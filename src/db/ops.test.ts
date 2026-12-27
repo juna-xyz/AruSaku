@@ -10,6 +10,7 @@ import {
   deleteGoalEntry,
   deleteTransaction,
   deleteWallet,
+  destroyTransactions,
   purgeTrash,
   restoreTransaction,
   runRecurring,
@@ -192,6 +193,25 @@ describe('schedules and their wallet', () => {
     await runRecurring('2026-03-10')
     const amounts = (await db.transactions.orderBy('date').toArray()).map((t) => t.amount)
     expect(amounts).toEqual([25_000, 25_000, 30_000])
+  })
+})
+
+describe('changes from another tab', () => {
+  it('refuses a save from a form that no longer matches the record', async () => {
+    const id = await addTransaction(expense())
+    const seen = (await db.transactions.get(id))!.updatedAt
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    await deleteTransaction(id)
+    await expect(updateTransaction(id, expense({ amount: 1 }), seen)).rejects.toThrow('tempat lain')
+    expect((await db.transactions.get(id))!.amount).toBe(25_000)
+  })
+
+  it('never permanently deletes an entry that has been restored', async () => {
+    const id = await addTransaction(expense())
+    await deleteTransaction(id)
+    await restoreTransaction(id)
+    await destroyTransactions([id])
+    expect(await db.transactions.count()).toBe(1)
   })
 })
 

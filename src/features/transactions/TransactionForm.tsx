@@ -106,7 +106,7 @@ export default function TransactionForm({
     }
     try {
       if (editing) {
-        await updateTransaction(editing.id, input)
+        await updateTransaction(editing.id, input, editing.updatedAt)
         onClose()
         toast('Perubahan disimpan')
         return
