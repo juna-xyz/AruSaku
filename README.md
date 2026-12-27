@@ -4,6 +4,8 @@
 
 **Kenali ke mana uangmu pergi.**
 
+**Coba langsung: <https://arusaku-gamma.vercel.app>**
+
 AruSaku adalah aplikasi pencatat keuangan pribadi untuk pelajar, mahasiswa, dan siapa saja yang ingin tahu
 arus uangnya tanpa membuat akun. Aplikasi berupa PWA yang berjalan sepenuhnya di browser: data tersimpan di
 perangkatmu dan tidak dikirim ke mana pun.
@@ -135,6 +137,7 @@ Excel baru dimuat saat diminta; seluruh aset untuk pemakaian offline sekitar 1,1
 
 **Lighthouse 13.9.1, preset mobile** (throttling simulasi, tiga kali jalan, muat pertama tanpa data):
 Performance 98, Accessibility 100, Best Practices 100, SEO 100. FCP 0,9 s, LCP 2,3 s, TBT 10 ms, CLS 0.
+Terhadap situs produksi: Performance 99–100, tiga kategori lain 100, LCP 1,7–2,0 s, CLS ≤ 0,001.
 
 **Waktu interaksi** di Chromium dengan CPU diperlambat 4×, dalam milidetik, termasuk overhead Playwright
 (`PERF=1 npx playwright test perf --workers=1`):
@@ -176,6 +179,11 @@ Belum dijadwalkan, dan hanya akan dikerjakan bila tidak mengorbankan prinsip lok
 
 Pengembangan dilakukan di `dev`, lalu masuk ke `main` lewat Pull Request setelah CI hijau. Produksi di-deploy
 dari `main`. Lihat [CONTRIBUTING.md](CONTRIBUTING.md) dan [CHANGELOG.md](CHANGELOG.md).
+
+## Deploy
+
+Produksi di Vercel hanya di-deploy dari commit `main` yang sudah lolos CI dan diverifikasi. Deploy otomatis
+dari Git dimatikan di `vercel.json`, sehingga push saja tidak mengubah situs.
 
 ## Lisensi dan penulis
 
