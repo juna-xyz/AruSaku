@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { navigate } from '../../app/router'
 import { parseBackup } from '../../backup/format'
 import { applyImport } from '../../backup/restore'
@@ -49,6 +49,8 @@ function AndroidWelcome() {
   useEffect(() => {
     void native.kept().then(({ data }) => setKept(data))
   }, [])
+  const recoverButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => recoverButton.current?.focus(), [kept])
 
   // An empty app that still has its recovery copy has lost its database.
   const recover = async () => {
@@ -69,7 +71,7 @@ function AndroidWelcome() {
           <p className="text-sm">
             Data utama tidak ditemukan, tetapi salinan pemulihan harian masih ada di ponsel ini.
           </p>
-          <button type="button" className="btn btn-primary mt-2 w-full" onClick={recover}>
+          <button type="button" className="btn btn-primary mt-2 w-full" onClick={recover} ref={recoverButton}>
             Pulihkan salinan terakhir
           </button>
         </div>

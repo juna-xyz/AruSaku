@@ -3,4 +3,6 @@
     <string name="app_name">AruSaku</string>
     <string name="unlock_title">Buka AruSaku</string>
     <string name="unlock_subtitle">Konfirmasi bahwa ini kamu</string>
+    <!-- Shown by Capacitor on a phone without any WebView. -->
+    <string name="no_webview_text">AruSaku membutuhkan Android System WebView. Pasang atau aktifkan, lalu buka lagi.</string>
 </resources>
