@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { Page } from '@playwright/test'
-import { expect, importBackup, seed, syntheticBackup, test } from './fixtures'
+import { expect, importBackup, open, seed, syntheticBackup, test } from './fixtures'
 
 const HUGE = 999_999_999_999
 const LONG = 'W'.repeat(40)
@@ -46,16 +46,16 @@ test('the largest amounts and unbroken names stay on a 320px screen', async ({ p
     await expectContained(page, route)
   }
 
-  const open = async (route: string, name: RegExp) => {
+  const openDialog = async (route: string, name: RegExp) => {
     await page.goto(route)
     await page.getByRole('button', { name }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expectContained(page, `dialog on ${route}`)
   }
-  await open('/dompet', /WWWW/)
-  await open('/target', /WWWW/)
-  await open('/anggaran', /WWWW/)
-  await open('/', /^Tambah$/)
+  await openDialog('/dompet', /WWWW/)
+  await openDialog('/target', /WWWW/)
+  await openDialog('/anggaran', /WWWW/)
+  await openDialog('/', /^Tambah$/)
 })
 
 test('closing a dialog returns focus, and leaving wallet history clears its filter', async ({ page }) => {
@@ -74,4 +74,26 @@ test('closing a dialog returns focus, and leaving wallet history clears its filt
   await expect(page.getByText('Filter (1 aktif)')).toBeVisible()
   await page.getByRole('link', { name: 'Transaksi', exact: true }).click()
   await expect(page.getByText('Filter', { exact: true })).toBeVisible()
+})
+
+test('tapping the current tab again does not bury the previous page', async ({ page }) => {
+  await open(page)
+  const tab = page.getByRole('navigation').getByRole('link', { name: 'Transaksi' }).first()
+  await tab.click()
+  await tab.click()
+  await tab.click()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Beranda' })).toBeVisible()
+})
+
+test('says so when the browser refuses storage instead of loading forever', async ({ context }) => {
+  // A separate page: the error screen is expected to log, which the default page guard rejects.
+  const page = await context.newPage()
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new DOMException('blocked', 'SecurityError')
+    }
+  })
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toContainText('Ada yang tidak beres')
 })
