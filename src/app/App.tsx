@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { autoSnapshot } from '../backup/snapshots'
+import { db } from '../db/db'
+import { todayISO } from '../lib/date'
 import { LookupContext, SettingsContext, useLoadLookup } from '../db/hooks'
 import { purgeTrash, runRecurring } from '../db/ops'
 import { getSettings, type Settings } from '../db/settings'
@@ -147,13 +149,29 @@ export default function App() {
   const lookup = useLoadLookup()
   useAppearance(settings)
 
+  const [, setDay] = useState(todayISO)
+  const [openError, setOpenError] = useState<Error>()
+
   useEffect(() => {
+    db.open().catch(setOpenError)
     void maintain()
-    const resume = () => !document.hidden && void maintain()
+    let day = todayISO()
+    const resume = () => {
+      if (document.hidden) return
+      day = todayISO()
+      setDay(day)
+      void maintain()
+    }
+    // A screen left visible across midnight gets no visibility event.
+    const clock = window.setInterval(() => todayISO() !== day && resume(), 60_000)
     document.addEventListener('visibilitychange', resume)
-    return () => document.removeEventListener('visibilitychange', resume)
+    return () => {
+      window.clearInterval(clock)
+      document.removeEventListener('visibilitychange', resume)
+    }
   }, [])
 
+  if (openError) throw openError
   if (!settings || !lookup) return <p className="p-6 text-muted">Membuka AruSaku…</p>
 
   return (
