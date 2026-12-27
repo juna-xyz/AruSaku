@@ -5,18 +5,21 @@ import { getSettings, setSettings } from '../db/settings'
 import { validateData } from './format'
 
 /**
- * The data is read in the same transaction that stores the copy, so nothing can change in between.
- * Inside a caller's transaction over all tables, a later failure also undoes the copy and its rotation.
+ * On its own, a snapshot only locks the snapshot tables, so the app stays usable while it is written.
+ * Inside a caller's transaction over all tables it belongs to that transaction: nothing can change
+ * in between, and a later failure also undoes the copy and its rotation.
  */
-export function createSnapshot(reason: string): Promise<Data> {
-  return db.transaction('rw', db.tables, async () => {
-    const data = await readData()
-    const payload = JSON.stringify(data)
+export async function createSnapshot(reason: string): Promise<Data> {
+  // Taken before reading: whatever changes meanwhile still counts as newer than this snapshot.
+  const now = Date.now()
+  const data = await readData()
+  const payload = JSON.stringify(data)
+  await db.transaction('rw', db.snapshots, db.snapshotData, db.settings, async () => {
     const { snapshotLimit } = await getSettings()
     const id = crypto.randomUUID()
     await db.snapshots.add({
       id,
-      createdAt: Date.now(),
+      createdAt: now,
       reason,
       size: payload.length,
       transactions: data.transactions.length,
@@ -25,9 +28,9 @@ export function createSnapshot(reason: string): Promise<Data> {
     await deleteSnapshots(
       await db.snapshots.orderBy('createdAt').reverse().offset(snapshotLimit).primaryKeys(),
     )
-    await setSettings({ lastSnapshotAt: Date.now() })
-    return data
+    await setSettings({ lastSnapshotAt: now })
   })
+  return data
 }
 
 export const deleteSnapshots = (ids: string[]) =>

@@ -59,8 +59,10 @@ async function maintain() {
     const created = await runRecurring()
     if (created) toast(`${created} transaksi berulang dicatat`)
   }
+  // Copying every record can wait until the first screen has loaded.
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 3000))
   // One failing step must not stop the others.
-  for (const step of [recurring, purgeTrash, autoSnapshot]) {
+  for (const step of [recurring, purgeTrash, pause, autoSnapshot]) {
     try {
       await step()
     } catch (error) {
