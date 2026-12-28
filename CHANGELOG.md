@@ -9,6 +9,7 @@ Audit bug, keamanan, dan tampilan. Data dan backup versi sebelumnya tetap dapat 
 
 ### Diperbaiki
 
+- Android dengan ukuran huruf besar: saldo tidak lagi terpotong, dan menu bawah tidak lagi hilang dari layar.
 - Menyunting di tengah nominal tidak lagi memindahkan angka berikutnya ke belakang.
 - Total harian tidak lagi menampilkan jumlah sebagian saat transaksi hari itu belum semua dimuat.
 - Duplikat dan Favorit tidak lagi mencatat ke dompet atau kategori yang diarsipkan; penggantinya disebutkan.

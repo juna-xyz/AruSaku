@@ -11,6 +11,7 @@ import { budgetProgress, dailyAllowance, effectiveBudgets, goalSaved, OVERALL } 
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
 import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
 import { formatIDR, sum } from '../../lib/money'
+import { TEXT_ZOOM } from '../../lib/platform'
 import { Empty, Money, Progress, Stepper } from '../../ui/bits'
 import { FlowBar, TrendChart } from '../../ui/charts'
 import { saveSettings } from '../../ui/feedback'
@@ -131,7 +132,7 @@ export default function Dashboard() {
             </div>
             <div className="@container">
               {/* Sized from the text length so even the largest balance stays on one line. */}
-              <p style={{ fontSize: `min(2.5rem, ${165 / formatIDR(total).length}cqi)` }}>
+              <p style={{ fontSize: `min(2.5rem, ${165 / formatIDR(total).length / TEXT_ZOOM}cqi)` }}>
                 <Money value={total} className="block leading-tight tracking-tight" />
               </p>
             </div>

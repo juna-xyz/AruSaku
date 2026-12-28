@@ -20,7 +20,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'Saya Mengerti' }).click()
     await audit(page, 'empty dashboard')
 
-    await page.goto('/backup')
     await seed(page, 80)
     for (const route of [
       '/',
