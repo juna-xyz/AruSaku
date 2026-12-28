@@ -45,4 +45,4 @@ Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
 - [x] 3. Uji emulator, termasuk pemasangan di atas 1.1.0 dan ukuran huruf 200%
 - [x] 4. PR, CI, merge, verifikasi `main`
 - [x] 5. APK bertanda tangan, GitHub Release, `release.json`
-- [ ] 6. Deploy Vercel, verifikasi produksi, samakan `dev`
+- [x] 6. Deploy Vercel, verifikasi produksi, samakan `dev`
