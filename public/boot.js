@@ -8,3 +8,12 @@ try {
 } catch {
   // Storage can be unavailable; the system appearance is used instead.
 }
+
+// Too old for the app to start (below Chrome 111, Safari 16.4 or so): say it rather than stay blank.
+if (!window.CSS || !CSS.supports('color', 'color-mix(in srgb, red, red)'))
+  addEventListener('load', function () {
+    var root = document.getElementById('root')
+    if (!root.firstChild)
+      root.textContent =
+        'Browser ini terlalu lama untuk AruSaku. Perbarui browser atau sistem ponselmu, lalu buka lagi. Catatan yang sudah ada tidak diubah.'
+  })

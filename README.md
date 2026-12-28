@@ -101,7 +101,7 @@ di [docs/ANDROID.md](docs/ANDROID.md).
 
 - **Android, aplikasi (APK):** unduh dari [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases) atau
   dari halaman [Android](https://arusaku-gamma.vercel.app/android) di situs. Butuh Android 8.0 ke atas dengan
-  Android System WebView 123+. Penyimpanannya terpisah dari versi web; lihat
+  Android System WebView 111+. Penyimpanannya terpisah dari versi web; lihat
   [cara pindah](docs/ANDROID.md#pindah-dari-versi-web).
 - **Android (Chrome), PWA:** buka situsnya, menu ⋮, lalu “Instal aplikasi” atau “Tambahkan ke layar utama”.
 - **iPhone/iPad (Safari):** tombol Bagikan, lalu “Tambah ke Layar Utama”.
