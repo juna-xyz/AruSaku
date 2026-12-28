@@ -30,8 +30,8 @@ Audit bug, keamanan, dan tampilan. Data dan backup versi sebelumnya tetap dapat 
 - Pengaturan memakai sakelar; tombol sembunyikan saldo dan Transfer berada di dekat angkanya.
 - Android System WebView 111+ sudah cukup (sebelumnya 123+). Browser yang terlalu lama mendapat penjelasan,
   bukan layar kosong.
-- Di tab browser iPhone dan iPad, AruSaku menyarankan pemasangan lebih dulu karena Safari menghapus data situs
-  yang tidak dibuka tujuh hari.
+- Di tab browser iPhone dan iPad, AruSaku menyarankan pemasangan lebih dulu karena Safari bisa menghapus data
+  situs yang tidak dibuka tujuh hari.
 - Pencarian yang sudah diganti langsung dihentikan.
 
 ### Keamanan

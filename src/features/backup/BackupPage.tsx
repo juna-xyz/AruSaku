@@ -90,8 +90,8 @@ function StorageStatus() {
       </p>
       {IOS_TAB && (
         <p className="text-sm font-semibold text-amber">
-          Di tab ini, data juga dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari. Buat backup,
-          tambahkan AruSaku ke Layar Utama, lalu pulihkan di sana.
+          Di tab ini, data juga bisa dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari. Buat
+          backup, tambahkan AruSaku ke Layar Utama, lalu pulihkan di sana.
         </p>
       )}
       {state.usage !== undefined && state.quota ? (

@@ -31,7 +31,7 @@ function WebWelcome() {
       {IOS_TAB && (
         <p className="mt-2 font-semibold text-amber">
           Di iPhone dan iPad, pasang dulu sebelum mencatat: Bagikan, lalu “Tambahkan ke Layar Utama”. Di tab
-          browser, data dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari.
+          browser, data bisa dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari.
         </p>
       )}
       <div className="mt-4 grid gap-2">

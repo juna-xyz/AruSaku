@@ -82,6 +82,8 @@ export function ImportPanel() {
     reset()
     setRestored(undefined)
     if (file.size > MAX_FILE_BYTES) return setError('File terlalu besar untuk backup AruSaku')
+    // Reading can take a while already, for a file that still has to come from the cloud.
+    setBusy(true)
     try {
       const content = await file.text()
       setText(content)
@@ -89,6 +91,7 @@ export function ImportPanel() {
     } catch (cause) {
       setError(errorMessage(cause))
     }
+    setBusy(false)
   }
 
   async function restore() {

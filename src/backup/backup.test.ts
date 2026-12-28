@@ -298,6 +298,9 @@ describe('snapshots and status', () => {
     expect(shouldRemind(base, now)).toBe(true)
     expect(shouldRemind({ ...base, remindedAt: now - day }, now)).toBe(false)
     expect(shouldRemind({ ...base, lastBackupAt: now }, now)).toBe(false)
+    // The clock was a year ahead and has been corrected.
+    expect(backupStatus({ lastBackupAt: now + 365 * day, lastChangeAt: now }, now)).toBe('stale')
+    expect(shouldRemind({ ...base, remindedAt: now + 365 * day }, now)).toBe(true)
   })
 })
 
