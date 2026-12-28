@@ -49,7 +49,11 @@ function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
       href: `/transaksi?kategori=${c.categoryId}&dari=${range.start}&sampai=${range.end}`,
     }))
   const delta = (value: number | null) =>
-    value === null ? 'tidak ada pembanding' : `${value > 0 ? 'naik' : 'turun'} ${percent(Math.abs(value))}`
+    value === null
+      ? 'tidak ada pembanding'
+      : !Math.round(value * 100)
+        ? 'tetap'
+        : `${value > 0 ? 'naik' : 'turun'} ${percent(Math.abs(value))}`
   const rows = [
     ['Pemasukan', <Money key="v" value={totals.income} />, delta(change(totals.income, before.income))],
     ['Pengeluaran', <Money key="v" value={totals.expense} />, delta(change(totals.expense, before.expense))],
@@ -67,12 +71,12 @@ function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
       <section>
         <dl className="rows">
           {rows.map(([label, value, note]) => (
-            <div key={label} className="flex items-center justify-between gap-3 py-2">
+            <div key={label} className="flex flex-wrap items-center justify-between gap-x-3 py-2">
               <dt className="text-sm">
                 {label}
                 {note && <span className="block text-xs text-muted">{note}</span>}
               </dt>
-              <dd className="amount">{value}</dd>
+              <dd className="amount ml-auto">{value}</dd>
             </div>
           ))}
         </dl>
@@ -158,7 +162,7 @@ export default function ReportsPage() {
               ))}
             </select>
             {unit === 'custom' ? (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="pair">
                 <Field label="Dari">
                   <input
                     type="date"

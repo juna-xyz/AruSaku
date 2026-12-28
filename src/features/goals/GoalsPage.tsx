@@ -2,6 +2,7 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAll, useBalances } from '../../db/hooks'
 import { addGoalEntry, deleteGoal, deleteGoalEntry, saveGoal } from '../../db/ops'
+import { wholePercent } from '../../domain/finance'
 import { goalSaved, requiredSaving } from '../../domain/planning'
 import type { Goal, GoalEntry } from '../../domain/types'
 import { formatDate, todayISO } from '../../lib/date'
@@ -226,7 +227,7 @@ export default function GoalsPage() {
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="flex justify-between gap-2">
                       <span className="truncate font-semibold">{g.name}</span>
-                      <span className="text-sm text-muted">{Math.round((saved / g.target) * 100)}%</span>
+                      <span className="text-sm text-muted">{wholePercent(saved / g.target)}%</span>
                     </span>
                     <span className="block">
                       <Progress ratio={saved / g.target} label={`Progres ${g.name}`} />
@@ -238,9 +239,8 @@ export default function GoalsPage() {
                     </span>
                     {plan && (
                       <span className="block text-sm">
-                        Perlu <Money value={plan.perWeek} />
-                        /minggu atau <Money value={plan.perMonth} />
-                        /bulan
+                        Perlu <Money value={plan.perWeek} /> per minggu atau <Money value={plan.perMonth} />{' '}
+                        per bulan
                       </span>
                     )}
                     {g.targetDate && g.targetDate < today && saved < g.target && (

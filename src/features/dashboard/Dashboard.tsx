@@ -6,11 +6,12 @@ import { AndroidPromo } from '../android/AndroidPromo'
 import { shouldRemind } from '../../backup/status'
 import { db } from '../../db/db'
 import { useAll, useBalances, useLookup, useFlows, useSettings } from '../../db/hooks'
-import { byCategory, change, summarize, trend } from '../../domain/finance'
+import { byCategory, change, summarize, trend, wholePercent } from '../../domain/finance'
 import { budgetProgress, dailyAllowance, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
 import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
 import { formatIDR, sum } from '../../lib/money'
+import { TEXT_ZOOM } from '../../lib/platform'
 import { Empty, Money, Progress, Stepper } from '../../ui/bits'
 import { FlowBar, TrendChart } from '../../ui/charts'
 import { saveSettings } from '../../ui/feedback'
@@ -20,6 +21,7 @@ import { TransactionRow } from '../transactions/TransactionList'
 
 function Change({ value, goodWhenUp }: { value: number | null; goodWhenUp: boolean }) {
   if (value === null) return <span className="block text-xs text-muted">–</span>
+  if (!Math.round(value * 100)) return <span className="block text-xs text-muted">tetap</span>
   const up = value > 0
   const Icon = up ? TrendingUp : TrendingDown
   return (
@@ -93,15 +95,6 @@ export default function Dashboard() {
           onPrevious={() => setOffset(offset - 1)}
           onNext={() => setOffset(offset + 1)}
         />
-        <button
-          type="button"
-          className="btn btn-ghost btn-icon"
-          aria-pressed={settings.hideBalance}
-          aria-label="Sembunyikan saldo"
-          onClick={() => saveSettings({ hideBalance: !settings.hideBalance })}
-        >
-          {settings.hideBalance ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
-        </button>
       </header>
 
       {shouldRemind(settings) && (
@@ -123,12 +116,23 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8">
         <div className="space-y-5">
           <section className="panel" aria-labelledby="balance">
-            <h2 id="balance" className="!text-sm !font-semibold text-muted">
-              Total saldo
-            </h2>
+            <div className="-mt-2 -mr-2 flex items-center justify-between">
+              <h2 id="balance" className="!text-sm !font-semibold text-muted">
+                Total saldo
+              </h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon"
+                aria-pressed={settings.hideBalance}
+                aria-label="Sembunyikan saldo"
+                onClick={() => saveSettings({ hideBalance: !settings.hideBalance })}
+              >
+                {settings.hideBalance ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}
+              </button>
+            </div>
             <div className="@container">
               {/* Sized from the text length so even the largest balance stays on one line. */}
-              <p style={{ fontSize: `min(2.5rem, ${165 / formatIDR(total).length}cqi)` }}>
+              <p style={{ fontSize: `min(2.5rem, ${165 / formatIDR(total).length / TEXT_ZOOM}cqi)` }}>
                 <Money value={total} className="block leading-tight tracking-tight" />
               </p>
             </div>
@@ -232,7 +236,7 @@ export default function Dashboard() {
                       ? 'Anggaran terlampaui'
                       : budget.status === 'full'
                         ? 'Anggaran habis'
-                        : `Sudah ${Math.round(budget.ratio * 100)}% terpakai`}
+                        : `Sudah ${wholePercent(budget.ratio)}% terpakai`}
                   </p>
                 )}
               </>
@@ -256,7 +260,7 @@ export default function Dashboard() {
                     <li key={g.id}>
                       <div className="mb-1 flex justify-between gap-2 text-sm">
                         <span className="truncate">{g.name}</span>
-                        <span className="text-muted">{Math.round((saved / g.target) * 100)}%</span>
+                        <span className="text-muted">{wholePercent(saved / g.target)}%</span>
                       </div>
                       <Progress ratio={saved / g.target} label={`Progres ${g.name}`} />
                     </li>

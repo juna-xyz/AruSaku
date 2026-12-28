@@ -45,7 +45,7 @@ Skala 12 / 14 / 16 / 18 / 22 px, saldo `clamp(28px, 9vw, 40px)`. Tanpa serif, ta
 Mobile: satu kolom, bottom nav 5 item dengan "Tambah" di tengah, safe area dihormati.
 Aplikasi Android: konten sampai ke tepi layar, bilah sistem mengikuti tema. Ukuran teks sistem dihormati sampai 2×;
 lebar minimum yang harus ikut membesar memakai `ch`, karena `rem` tidak mengikuti setelan itu di WebView.
-Desktop ≥ 900px: sidebar ringkas berkelompok, dashboard dua kolom asimetris, konten maks 1080px.
+Desktop ≥ 1024px: sidebar ringkas berkelompok, dashboard dua kolom asimetris, konten maks 1080px.
 
 ## 6. Motion
 

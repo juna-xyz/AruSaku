@@ -17,8 +17,25 @@ const ROUTES = [
   '/privasi',
 ]
 
-for (const width of [320, 360, 390, 412, 768, 1024, 1440]) {
-  test(`no horizontal overflow or clipped controls at ${width}px`, async ({ page }) => {
+for (const [width, text] of [
+  [280, 1],
+  [320, 1],
+  [360, 1],
+  [390, 1],
+  [412, 1],
+  [768, 1],
+  [1024, 1],
+  [1440, 1],
+  // WCAG 1.4.4: text twice as large, as people with low vision set it.
+  [360, 2],
+] as const) {
+  test(`no horizontal overflow or clipped controls at ${width}px, text ${text * 100}%`, async ({ page }) => {
+    await page.addInitScript((size) => {
+      new MutationObserver((_, me) => {
+        document.documentElement.style.fontSize = `${size * 100}%`
+        me.disconnect()
+      }).observe(document, { childList: true })
+    }, text)
     await page.setViewportSize({ width, height: width < 768 ? 740 : 900 })
     await seed(page, 60)
     const check = async (name: string) => {
@@ -28,6 +45,8 @@ for (const width of [320, 360, 390, 412, 768, 1024, 1440]) {
         return [...root.querySelectorAll<HTMLElement>('button, a, input, select, .amount, h1, h2')]
           .filter((el) => {
             const box = el.getBoundingClientRect()
+            // A wide table may scroll inside its own box.
+            if (el.closest('.overflow-x-auto table')) return false
             return box.width > 1 && (box.right > limit + 1 || box.left < -1)
           })
           .map((el) => `${el.tagName} ${el.textContent?.slice(0, 40)}`)

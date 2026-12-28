@@ -11,6 +11,15 @@ test('onboarding warns about local storage and stays dismissed', async ({ page }
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+test('an iPhone tab says to install first, because Safari clears it after a week', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: false }))
+  await page.goto('/')
+  await expect(page.getByText('pasang dulu sebelum mencatat')).toBeVisible()
+  await page.getByRole('button', { name: 'Saya Mengerti' }).click()
+  await page.goto('/backup')
+  await expect(page.getByText('dihapus otomatis bila AruSaku tidak dibuka')).toBeVisible()
+})
+
 test('create, edit, delete, undo and restore keep the balance right and persist', async ({ page }) => {
   await open(page)
   await addTransaction(page, { amount: '500000', type: 'Pemasukan', category: 'Uang Saku' })
@@ -124,6 +133,7 @@ test('hide balance, theme and routing survive a reload', async ({ page }) => {
   await page.getByText('Gelap', { exact: true }).click()
   // Applied only after the preference is committed.
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('meta[name="theme-color"][media="all"]')).toHaveAttribute('content', '#121614')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(page.getByRole('heading', { name: 'Pengaturan' })).toBeVisible()

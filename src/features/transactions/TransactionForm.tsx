@@ -7,7 +7,7 @@ import { nowTime, todayISO } from '../../lib/date'
 import { formatIDR } from '../../lib/money'
 import { AmountInput, Field, Segmented } from '../../ui/bits'
 import { Dialog } from '../../ui/Dialog'
-import { attempt, errorMessage, toast } from '../../ui/feedback'
+import { attempt, errorMessage, haptic, toast } from '../../ui/feedback'
 import { KeyIcon } from '../../ui/icons'
 import { budgetAlert } from '../budgets/alert'
 import type { TxFormRequest } from './form-store'
@@ -78,7 +78,7 @@ export default function TransactionForm({
   if (!wallets || !categories || !ledger || !templates) return null
 
   const choices = wallets.filter(
-    (w) => !w.archived || w.id === source?.walletId || w.id === source?.toWalletId,
+    (w) => !w.archived || w.id === editing?.walletId || w.id === editing?.toWalletId,
   )
   const wallet =
     choices.find((w) => w.id === walletId) ??
@@ -87,7 +87,7 @@ export default function TransactionForm({
   const target =
     choices.find((w) => w.id === toWalletId && w.id !== wallet.id) ?? choices.find((w) => w.id !== wallet.id)
   const options = categories
-    .filter((c) => c.kind === type && (!c.archived || c.id === source?.categoryId))
+    .filter((c) => c.kind === type && (!c.archived || c.id === editing?.categoryId))
     .sort((a, b) => (usage.get(b.id) ?? 0) - (usage.get(a.id) ?? 0))
   const lastUsed = type === 'income' ? settings.lastIncomeCategoryId : settings.lastExpenseCategoryId
   const category =
@@ -95,6 +95,13 @@ export default function TransactionForm({
 
   const after = (balances?.get(wallet.id) ?? 0) - effect(editing, wallet.id) - amount
   const insufficient = type !== 'income' && amount > 0 && after < 0
+
+  /** A copy or favourite of something archived records elsewhere, and says so. */
+  const replaced =
+    !!source &&
+    !editing &&
+    (wallets.some((w) => w.archived && (w.id === source.walletId || w.id === source.toWalletId)) ||
+      categories.some((c) => c.archived && c.id === source.categoryId))
 
   // One that points at an archived wallet or category would quietly fall back to another.
   const usable = templates.filter(
@@ -132,12 +139,14 @@ export default function TransactionForm({
       if (editing) {
         await updateTransaction(editing.id, input, editing.updatedAt)
         onClose()
+        haptic()
         toast('Perubahan disimpan')
         return
       }
       const id = await addTransaction({ ...input, id: formId }, repeat ? { frequency: repeat } : undefined)
       // Close as soon as the commit succeeds; what follows must not delay the user.
       onClose()
+      haptic()
       const label = TYPES.find(([key]) => key === type)![1]
       const value = settings.hideBalance ? '' : ` ${formatIDR(amount)}`
       const action = { label: 'Urungkan', run: () => attempt(() => undoAdd(id), 'Transaksi dibatalkan') }
@@ -193,6 +202,11 @@ export default function TransactionForm({
             ))}
           </div>
         )}
+        {replaced && (
+          <p className="text-sm font-semibold text-amber">
+            Dompet atau kategori aslinya sudah diarsipkan. Periksa penggantinya di bawah.
+          </p>
+        )}
         <Segmented label="Jenis transaksi" options={TYPES} value={type} onChange={setType} />
         <AmountInput value={amount} onChange={setAmount} large />
 
@@ -202,7 +216,7 @@ export default function TransactionForm({
             {/* Four a row, fewer when the phone's own text size asks for it: `ch` follows that, `rem` does not. */}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(max(calc(25%-0.3125rem),8ch),1fr))] gap-1.5 text-xs font-semibold">
               {options.map((c) => (
-                <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-1 py-1.5">
+                <label key={c.id} className="chip min-w-0 flex-col justify-center !gap-1 !px-0.5 py-1.5">
                   <input
                     type="radio"
                     name="category"

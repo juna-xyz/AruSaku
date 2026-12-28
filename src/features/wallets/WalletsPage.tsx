@@ -129,15 +129,19 @@ export default function WalletsPage() {
   return (
     <>
       <PageHeader title="Dompet" back="/lainnya">
-        <button type="button" className="btn" onClick={() => openTxForm({ mode: 'new', type: 'transfer' })}>
-          <ArrowRightLeft size={16} aria-hidden /> Transfer
-        </button>
         <button type="button" className="btn btn-primary" onClick={() => setEditing('new')}>
           <Plus size={16} aria-hidden /> Dompet
         </button>
       </PageHeader>
-      <p className="text-sm text-muted">Total semua dompet</p>
-      <Money value={sum(balances.values())} className="mb-3 block text-2xl" />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-sm text-muted">Total semua dompet</p>
+          <Money value={sum(balances.values())} className="block text-2xl" />
+        </div>
+        <button type="button" className="btn" onClick={() => openTxForm({ mode: 'new', type: 'transfer' })}>
+          <ArrowRightLeft size={16} aria-hidden /> Transfer
+        </button>
+      </div>
       {list(wallets.filter((w) => !w.archived))}
       {archived.length > 0 && (
         <details className="mt-4">
@@ -157,7 +161,7 @@ export default function WalletsPage() {
           <p className="mb-3 text-sm text-muted">
             Saldo awal <Money value={selected.openingBalance} />
           </p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="pair">
             <Link to={`/transaksi?dompet=${selected.id}`} className="btn btn-primary">
               Riwayat
             </Link>

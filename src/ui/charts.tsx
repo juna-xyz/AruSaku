@@ -39,8 +39,10 @@ export function FlowBar({ segments, limit = 5 }: { segments: Segment[]; limit?: 
           const row = (
             <>
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
-              <span className="min-w-0 truncate">{s.label}</span>
-              <span className="text-muted">{Math.round(share(s.value))}%</span>
+              <span className="flex min-w-0 flex-[1_1_12ch] gap-2">
+                <span className="truncate">{s.label}</span>
+                <span className="text-muted">{Math.round(share(s.value))}%</span>
+              </span>
               <Money value={s.value} className="ml-auto" />
               {/* Kept invisible on rows without a link so the amounts stay aligned. */}
               {linked && (
@@ -55,12 +57,12 @@ export function FlowBar({ segments, limit = 5 }: { segments: Segment[]; limit?: 
           return (
             <li key={s.key} className="text-sm">
               {s.href ? (
-                <Link to={s.href} className="flex min-h-11 items-center gap-2 hover:bg-sunken">
+                <Link to={s.href} className="flex min-h-11 flex-wrap items-center gap-x-2 hover:bg-sunken">
                   {row}
                   <span className="sr-only">, lihat transaksi</span>
                 </Link>
               ) : (
-                <div className="flex min-h-10 items-center gap-2">{row}</div>
+                <div className="flex min-h-10 flex-wrap items-center gap-x-2">{row}</div>
               )}
             </li>
           )

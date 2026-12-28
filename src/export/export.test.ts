@@ -61,12 +61,14 @@ describe('report', () => {
     expect(buildReport(data, { ...january, walletId: 'bank' }, '2026-02-02')).toMatchObject({
       opening: 0,
       income: 0,
+      transfers: { in: 100_000, out: 0 },
       closing: 100_000,
     })
     expect(buildReport(data, { ...january, categoryId: 'cat-makanan' }, '2026-02-02')).toMatchObject({
       opening: null,
       income: 0,
       expense: 10_000,
+      wallets: [],
     })
   })
 })
@@ -95,7 +97,7 @@ describe('xlsx', () => {
     expect(transactions).toContain('<autoFilter ref="A1:H4"')
     expect(transactions).toContain('<v>46037</v>') // 15 Jan 2026 as a date serial
     expect(transactions).toContain('<v>500000</v>') // a number, not text
-    expect(read('xl/worksheets/sheet1.xml')).toContain('SUMIFS(Transaksi!G2:G4')
+    expect(read('xl/worksheets/sheet1.xml')).toMatch(/SUMIFS\(Transaksi!G2:G4[^<]*<\/f><v>500000<\/v>/)
     expect(read('xl/styles.xml')).toContain('Rp')
   })
 })

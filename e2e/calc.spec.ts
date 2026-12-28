@@ -27,6 +27,19 @@ test('plain digits are formatted as before', async ({ page }) => {
   await expect(amount(page)).toHaveValue('25.000.000')
 })
 
+test('digits typed in the middle of an amount stay where they were typed', async ({ page }) => {
+  await openForm(page)
+  await amount(page).fill('100000')
+  await amount(page).press('Home')
+  await amount(page).pressSequentially('25')
+  await expect(amount(page)).toHaveValue('25.100.000')
+  await amount(page).press('Backspace')
+  await expect(amount(page)).toHaveValue('2.100.000')
+  await amount(page).press('End')
+  await amount(page).pressSequentially('5')
+  await expect(amount(page)).toHaveValue('21.000.005')
+})
+
 test('a typed sum shows its result, collapses on blur and is what gets saved', async ({ page }) => {
   await openForm(page)
   await amount(page).pressSequentially('12000+5000*2')

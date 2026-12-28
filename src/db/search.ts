@@ -11,6 +11,8 @@ export function findTransactions(
   months: string[],
   { from, to, sort, limit }: { from: string; to: string; sort: Sort; limit: number },
   matches: (t: Transaction) => boolean,
+  /** Asked between rounds, so a search the user has typed past does not hold up the next one. */
+  wanted = () => true,
 ): Promise<Transaction[]> {
   const byDate = sort === 'newest' || sort === 'oldest'
   const direction = sort === 'largest' ? -1 : 1
@@ -31,7 +33,7 @@ export function findTransactions(
 
   return db.transaction('r', db.transactions, async () => {
     let found: Transaction[] = []
-    for (let done = 0, size = 1; done < keys.length; done += size, size *= 2) {
+    for (let done = 0, size = 1; done < keys.length && wanted(); done += size, size *= 2) {
       const batch = await Promise.all(keys.slice(done, done + size).map(read))
       found = found.concat(...batch)
       if (byDate && found.length >= limit) break

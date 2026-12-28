@@ -67,6 +67,7 @@ function choose(doc: jsPDF, text: string, has?: Has) {
   return chosen.text
 }
 
+/** Returns the y below it; long wallet and category names take more than one line. */
 function header(doc: jsPDF, report: ReportData, has?: Has) {
   doc.setFillColor(...FOREST).roundedRect(MARGIN, 12, 13, 13, 3, 3, 'F')
   doc.setDrawColor(255, 253, 247).setLineWidth(1.3).setLineCap('round').setLineJoin('round')
@@ -95,7 +96,9 @@ function header(doc: jsPDF, report: ReportData, has?: Has) {
   const right = 210 - MARGIN
   doc.text(printable(report.periodLabel), right, 17, { align: 'right' })
   const filter = choose(doc, `${named(report.walletLabel)} · ${named(report.categoryLabel)}`, has)
-  doc.text(filter, right, 22, { align: 'right' })
+  const lines = doc.splitTextToSize(filter, 110) as string[]
+  doc.text(lines, right, 22, { align: 'right' })
+  return 34 + (lines.length - 1) * 4.5
 }
 
 /** Ensures `height` mm are free, otherwise starts a new page; returns the y to draw at. */
@@ -185,16 +188,17 @@ export function buildPdf(report: ReportData, font?: string): jsPDF {
     const chosen = fit(text, has)
     return { content: chosen.text, styles: { font: chosen.font } }
   }
-  header(doc, report, has)
+  let y = header(doc, report, has)
 
   const summary: [string, number | null][] = [
     ['Saldo awal', report.opening],
     ['Total pemasukan', report.income],
     ['Total pengeluaran', report.expense],
     ['Arus kas bersih', report.net],
+    ['Transfer masuk', report.transfers && report.transfers.in],
+    ['Transfer keluar', report.transfers && report.transfers.out],
     ['Saldo akhir', report.closing],
   ]
-  let y = 34
   autoTable(doc, {
     startY: y,
     margin: { left: MARGIN, right: MARGIN },

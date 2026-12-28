@@ -6,6 +6,8 @@ export type BackupStatus = 'fresh' | 'stale' | 'never'
 
 export function backupStatus(s: Pick<Settings, 'lastBackupAt' | 'lastChangeAt'>, now = Date.now()) {
   if (!s.lastBackupAt) return 'never' satisfies BackupStatus
+  // Made while the clock was ahead: there is no telling what came after it.
+  if (s.lastBackupAt > now) return 'stale' satisfies BackupStatus
   return s.lastChangeAt > s.lastBackupAt && now - s.lastBackupAt > WEEK
     ? ('stale' satisfies BackupStatus)
     : ('fresh' satisfies BackupStatus)
@@ -17,5 +19,6 @@ export function shouldRemind(
   now = Date.now(),
 ) {
   if (s.lastChangeAt <= s.lastBackupAt) return false
-  return now - Math.max(s.lastBackupAt || s.dataSince, s.remindedAt) > WEEK
+  const last = Math.max(s.lastBackupAt || s.dataSince, s.remindedAt)
+  return last > now || now - last > WEEK
 }

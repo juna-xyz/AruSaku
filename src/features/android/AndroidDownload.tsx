@@ -62,6 +62,11 @@ export function AndroidDownload({ heading = true }) {
           </li>
           <li>Pilih Instal, lalu buka AruSaku.</li>
         </ol>
+        <p className="mt-2 text-sm">
+          <strong>Pemasangan ditolak?</strong> Android bisa membatasi aplikasi dari luar toko. Versi web punya
+          fitur utama yang sama: buka situs ini di Chrome, ketuk menu ⋮, lalu “Instal aplikasi” atau “Tambahkan
+          ke layar utama”.
+        </p>
         <p className="mt-2 text-sm text-muted">
           Aplikasi tidak memperbarui diri. Versi baru dipasang di atas yang lama tanpa menghapus data.
         </p>

@@ -8,7 +8,7 @@ import { useSettings } from '../../db/hooks'
 import { setSettings } from '../../db/settings'
 import { saveFile, shareFile } from '../../export/files'
 import { formatDate, todayISO, toISO } from '../../lib/date'
-import { NATIVE } from '../../lib/platform'
+import { IOS_TAB, NATIVE } from '../../lib/platform'
 import { Field, PageHeader, Toggle } from '../../ui/bits'
 import { attempt, confirm, errorMessage, toast, saveSettings } from '../../ui/feedback'
 import { backupStatus } from '../../backup/status'
@@ -25,7 +25,7 @@ function Status() {
   return (
     <section className="panel" aria-labelledby="backup-status">
       <h2 id="backup-status" className="flex items-center gap-2">
-        <span className={`size-2.5 rounded-full ${LOOK[status].dot}`} aria-hidden />
+        <span className={`size-2.5 shrink-0 rounded-full ${LOOK[status].dot}`} aria-hidden />
         {LOOK[status].text}
       </h2>
       <p className="mt-1 text-sm">
@@ -88,6 +88,12 @@ function StorageStatus() {
             ? 'Penyimpanan persisten aktif: browser tidak akan menghapus data secara otomatis.'
             : 'Penyimpanan belum persisten: browser bisa menghapus data saat ruang menipis.'}
       </p>
+      {IOS_TAB && (
+        <p className="text-sm font-semibold text-amber">
+          Di tab ini, data juga bisa dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari. Buat
+          backup, tambahkan AruSaku ke Layar Utama, lalu pulihkan di sana.
+        </p>
+      )}
       {state.usage !== undefined && state.quota ? (
         <p className="text-sm text-muted">
           Terpakai {formatBytes(state.usage)} dari sekitar {formatBytes(state.quota)}.

@@ -15,7 +15,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Must go up with every published release, otherwise Android refuses the update.
-        versionCode 1
+        versionCode 2
         versionName new JsonSlurper().parse(file('../../package.json')).version
         androidResources {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -46,7 +46,7 @@ android {
         }
     }
     lint {
-        // Versions follow Capacitor's own template; Dependabot and npm decide when they move.
+        // Versions follow Capacitor's own template and move together with its npm packages.
         disable 'GradleDependency', 'NewerVersionAvailable', 'AndroidGradlePluginVersion'
         warningsAsErrors true
         checkDependencies false

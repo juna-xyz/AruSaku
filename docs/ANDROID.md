@@ -7,7 +7,7 @@ Semua aset ada di dalam APK; aplikasi tidak memuat situs dan tidak punya izin in
 | --------------- | ------------------------------------------------------------------------- |
 | ID aplikasi     | `com.junaxyz.arusaku`                                                     |
 | Versi           | `versionName` dari `package.json`, `versionCode` di `app/build.gradle`    |
-| Android minimum | 8.0 (API 26), dengan Android System WebView 123 atau lebih baru           |
+| Android minimum | 8.0 (API 26), dengan Android System WebView 111 atau lebih baru           |
 | Izin            | `USE_BIOMETRIC`, `USE_FINGERPRINT` (kunci aplikasi). Tidak ada izin lain. |
 | Penyimpanan     | IndexedDB di folder privat aplikasi, asal `https://localhost`             |
 

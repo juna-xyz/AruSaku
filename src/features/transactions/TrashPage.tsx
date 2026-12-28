@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { db } from '../../db/db'
 import { useLookup } from '../../db/hooks'
 import { destroyTransactions, restoreTransaction, TRASH_DAYS } from '../../db/ops'
@@ -8,6 +9,7 @@ import { attempt, confirm } from '../../ui/feedback'
 
 export default function TrashPage() {
   const { categories } = useLookup()
+  const [limit, setLimit] = useState(100)
   const rows = useLiveQuery(() => db.transactions.where('deletedAt').above(0).reverse().sortBy('deletedAt'))
   // Read once per render pass; days are coarse enough that this never looks stale.
   // eslint-disable-next-line react-hooks/purity
@@ -37,7 +39,7 @@ export default function TrashPage() {
       </p>
       {rows?.length === 0 && <Empty title="Sampah kosong" body="Belum ada transaksi yang dihapus." />}
       <ul className="rows">
-        {rows?.slice(0, 200).map((t) => (
+        {rows?.slice(0, limit).map((t) => (
           <li key={t.id} className="flex flex-wrap items-center gap-2 py-3">
             <div className="min-w-0 flex-1 basis-40">
               <p className="truncate font-semibold">
@@ -63,6 +65,11 @@ export default function TrashPage() {
           </li>
         ))}
       </ul>
+      {!!rows && rows.length > limit && (
+        <button type="button" className="btn mt-3 w-full" onClick={() => setLimit(limit + 100)}>
+          Muat lebih banyak
+        </button>
+      )}
     </>
   )
 }

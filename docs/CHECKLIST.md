@@ -37,3 +37,12 @@ Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
 - [x] 14. PR, CI, merge, verifikasi `main`
 - [x] 15. APK bertanda tangan, GitHub Release, checksum
 - [x] 16. Deploy Vercel, verifikasi produksi, samakan `dev`
+
+## v1.1.1 — audit bug, keamanan, dan tampilan
+
+- [x] 1. Audit kode, dependency, dan matriks 12 ukuran layar (subagent), uji di Chromium 111
+- [x] 2. Perbaikan bug, teks 200%, sakelar (lihat `CHANGELOG.md`)
+- [x] 3. Uji emulator, termasuk pemasangan di atas 1.1.0 dan ukuran huruf 200%
+- [ ] 4. PR, CI, merge, verifikasi `main`
+- [ ] 5. APK bertanda tangan, GitHub Release, `release.json`
+- [ ] 6. Deploy Vercel, verifikasi produksi, samakan `dev`

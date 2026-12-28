@@ -24,7 +24,7 @@ function Confirm({ request }: { request: ConfirmRequest }) {
           />
         </label>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 pair">
         <button type="button" className="btn" onClick={() => close(false)}>
           Batal
         </button>

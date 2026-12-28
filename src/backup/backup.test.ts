@@ -264,6 +264,16 @@ describe('snapshots and status', () => {
     expect((await getSettings()).lastSnapshotAt).toBeGreaterThan(0)
   })
 
+  it('goes on copying after the clock was a year ahead for a while', async () => {
+    await seeded()
+    const ahead = Date.now() + 365 * 86_400_000
+    await setSettings({ lastSnapshotAt: ahead, lastKeptAt: ahead })
+    let written = 0
+    await dailyCopy(async () => void written++)
+    expect(await autoSnapshot()).toBeDefined()
+    expect(written).toBe(1)
+  })
+
   it('keeps a daily copy elsewhere, also when snapshots are made by hand', async () => {
     await seeded()
     await createSnapshot('Manual')
@@ -288,6 +298,9 @@ describe('snapshots and status', () => {
     expect(shouldRemind(base, now)).toBe(true)
     expect(shouldRemind({ ...base, remindedAt: now - day }, now)).toBe(false)
     expect(shouldRemind({ ...base, lastBackupAt: now }, now)).toBe(false)
+    // The clock was a year ahead and has been corrected.
+    expect(backupStatus({ lastBackupAt: now + 365 * day, lastChangeAt: now }, now)).toBe('stale')
+    expect(shouldRemind({ ...base, remindedAt: now + 365 * day }, now)).toBe(true)
   })
 })
 

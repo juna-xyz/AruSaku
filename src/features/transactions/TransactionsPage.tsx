@@ -59,7 +59,7 @@ export default function TransactionsPage() {
         // "25000", "25.000" and "Rp 25.000" all find the amount.
         (numeric && (String(t.amount).includes(amountQuery) || formatDigits(t.amount).includes(amountQuery))))
     let current = true
-    findTransactions([...ledger.keys()], { from, to, sort, limit: limit + 1 }, matches).then(
+    findTransactions([...ledger.keys()], { from, to, sort, limit: limit + 1 }, matches, () => current).then(
       (found) => current && setRows(found),
       (error: Error) => current && setFailure(error),
     )
@@ -82,17 +82,17 @@ export default function TransactionsPage() {
   return (
     <>
       <PageHeader title="Transaksi" />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           type="search"
-          className="input"
+          className="input flex-[1_1_11ch]"
           placeholder="Cari catatan, kategori, nominal"
           aria-label="Cari transaksi"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <select
-          className="input !w-auto shrink-0"
+          className="input !w-auto"
           aria-label="Urutkan"
           value={sort}
           onChange={(e) => setSort(e.target.value as Sort)}
@@ -108,7 +108,7 @@ export default function TransactionsPage() {
         <summary className="btn btn-ghost -ml-3 list-none">
           <SlidersHorizontal size={16} aria-hidden /> Filter{filters ? ` (${filters} aktif)` : ''}
         </summary>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <Segmented
               label="Jenis"
@@ -173,7 +173,7 @@ export default function TransactionsPage() {
           </Empty>
         )
       ) : sort === 'newest' || sort === 'oldest' ? (
-        <GroupedTransactions rows={shown} />
+        <GroupedTransactions rows={shown} cut={rows?.[limit]?.date} />
       ) : (
         <ul className="rows">
           {shown.map((t) => (

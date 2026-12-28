@@ -3,6 +3,43 @@
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/); versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [1.1.1] - 2026-12-28
+
+Audit bug, keamanan, dan tampilan. Data dan backup versi sebelumnya tetap dapat dipakai.
+
+### Diperbaiki
+
+- Android dengan ukuran huruf besar: saldo tidak lagi terpotong, dan menu bawah tidak lagi hilang dari layar.
+- Menyunting di tengah nominal tidak lagi memindahkan angka berikutnya ke belakang.
+- Total harian tidak lagi menampilkan jumlah sebagian saat transaksi hari itu belum semua dimuat.
+- Duplikat dan Favorit tidak lagi mencatat ke dompet atau kategori yang diarsipkan; penggantinya disebutkan.
+- Android: tombol di layar sambutan menunggu salinan pemulihan selesai dibaca, sehingga salinan tidak hilang.
+- Snapshot dan salinan harian tetap jalan setelah jam perangkat sempat salah, dan tidak dibuat ganda.
+- Laporan satu dompet menyertakan transfer masuk dan keluar, sehingga saldo akhirnya cocok; filter kategori
+  tidak lagi menampilkan saldo dompet; anggaran pada rentang panjang tidak terpotong.
+- Angka hasil rumus di Excel terbaca juga di pratinjau yang tidak menghitung rumus. Nama panjang tidak keluar
+  dari kepala PDF.
+- Jadwal yang sudah berakhir tertulis "selesai", perubahan 0% tertulis "tetap", dan 100% baru tampil saat
+  benar-benar tercapai.
+- Sampah bisa memuat lebih dari 200 transaksi. Memulihkan backup menampilkan proses dan tidak bisa diklik dua
+  kali.
+- Getaran halus di Android kini juga untuk menyimpan transaksi. Warna bilah browser mengikuti tema pilihan.
+
+### Diubah
+
+- Teks sampai 200% tidak lagi bertumpuk atau membuat halaman bergeser, juga di layar 280px.
+- Pengaturan memakai sakelar; tombol sembunyikan saldo dan Transfer berada di dekat angkanya.
+- Android System WebView 111+ sudah cukup (sebelumnya 123+). Browser yang terlalu lama mendapat penjelasan,
+  bukan layar kosong.
+- Di tab browser iPhone dan iPad, AruSaku menyarankan pemasangan lebih dulu karena Safari bisa menghapus data
+  situs yang tidak dibuka tujuh hari.
+- Pencarian yang sudah diganti langsung dihentikan.
+
+### Keamanan
+
+- Android: jendela aplikasi tidak bisa ditumpangi aplikasi lain di Android 10 ke bawah (`taskAffinity`).
+- CI berjalan juga untuk Pull Request ke `dev` dan memeriksa checksum Gradle wrapper.
+
 ## [1.1.0] - 2026-12-27
 
 Aplikasi Android dan perombakan performa. Data dan backup dari versi 1.0 tetap dapat dipakai.

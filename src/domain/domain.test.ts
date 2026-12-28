@@ -10,7 +10,16 @@ import {
   toISO,
 } from '../lib/date'
 import { formatIDR, isAmount, MAX_AMOUNT, parseDigits, sum } from '../lib/money'
-import { averageDaily, byCategory, change, savingsRate, summarize, trend, walletBalances } from './finance'
+import {
+  averageDaily,
+  byCategory,
+  change,
+  savingsRate,
+  summarize,
+  trend,
+  walletBalances,
+  wholePercent,
+} from './finance'
 import {
   budgetProgress,
   dailyAllowance,
@@ -170,6 +179,9 @@ describe('finance', () => {
 })
 
 describe('budgets, goals and recurrence', () => {
+  it('says 100% only once it is reached', () => {
+    expect([0, 0.29, 0.996, 1, 1.004, 1.5].map(wholePercent)).toEqual([0, 29, 99, 100, 100, 150])
+  })
   const budget = (categoryId: string, periodKey: string, amount: number) => ({
     id: `${categoryId}:${periodKey}`,
     categoryId,

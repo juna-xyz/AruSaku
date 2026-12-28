@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { dialogStore, toastStore } from './feedback'
 
 /** Native modal dialog: focus trapping, Escape and the Android back gesture come for free. */
@@ -15,6 +15,14 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   const heading = useId()
   const toast = toastStore.use()
+
+  // Screen readers cannot hear the toast itself from in here. Only once it is clear that the dialog stays
+  // open: most close on success, and the message would be read twice.
+  const [status, setStatus] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setStatus(toast && !toast.error ? toast.message : ''), 500)
+    return () => clearTimeout(timer)
+  }, [toast])
 
   useEffect(() => {
     const dialog = ref.current!
@@ -42,6 +50,9 @@ export function Dialog({
         onClose()
       }}
     >
+      <p role="status" className="sr-only">
+        {status}
+      </p>
       <div className="sticky top-0 z-10 bg-surface">
         <div className="flex items-center justify-between gap-2 py-2 pr-2 pl-4">
           <h2 id={heading} className="min-w-0 break-words">

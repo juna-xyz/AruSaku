@@ -62,8 +62,13 @@ function NotFound() {
   )
 }
 
+let maintaining = false
+
 /** Work that cannot rely on background execution, run when the app is opened or resumed. */
 async function maintain() {
+  // Leaving and returning within seconds would otherwise make two daily snapshots.
+  if (maintaining) return
+  maintaining = true
   const recurring = async () => {
     const created = await runRecurring()
     if (created) toast(`${created} transaksi berulang dicatat`)
@@ -83,6 +88,7 @@ async function maintain() {
       toast(errorMessage(error), { error: true })
     }
   }
+  maintaining = false
 }
 
 function useAppearance(settings: Settings | undefined) {
@@ -102,6 +108,17 @@ function useAppearance(settings: Settings | undefined) {
   }, [settings])
 
   const theme = settings?.theme
+  useEffect(() => {
+    if (!theme) return
+    // The browser's own bars follow the chosen theme as well, not only the system's.
+    for (const scheme of ['light', 'dark'])
+      document
+        .querySelector(`meta[name="theme-color"][data-scheme="${scheme}"]`)
+        ?.setAttribute(
+          'media',
+          theme === 'system' ? `(prefers-color-scheme: ${scheme})` : theme === scheme ? 'all' : 'not all',
+        )
+  }, [theme])
   useEffect(() => {
     if (!NATIVE || !theme) return
     const apply = () => styleSystem(theme)

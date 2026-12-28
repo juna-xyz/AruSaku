@@ -14,30 +14,36 @@ export function AboutPage() {
           <p className="text-sm text-muted">Kenali ke mana uangmu pergi. Versi {version}</p>
         </div>
       </div>
-      <p>
-        Developed by{' '}
-        <a
-          className="font-semibold text-primary underline"
-          href="https://github.com/juna-xyz"
-          rel="noreferrer"
-        >
-          Juna (@juna-xyz)
-        </a>
-      </p>
-      <p>
-        <a
-          className="font-semibold text-primary underline"
-          href="https://github.com/juna-xyz/AruSaku"
-          rel="noreferrer"
-        >
-          Kode sumber di GitHub
-        </a>
-      </p>
-      <p>
-        <a className="font-semibold text-primary underline" href="/licenses.txt" target="_blank">
-          Lisensi pustaka pihak ketiga
-        </a>
-      </p>
+      <div>
+        <p>
+          Developed by{' '}
+          <a
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+            href="https://github.com/juna-xyz"
+            rel="noreferrer"
+          >
+            Juna (@juna-xyz)
+          </a>
+        </p>
+        <p>
+          <a
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+            href="https://github.com/juna-xyz/AruSaku"
+            rel="noreferrer"
+          >
+            Kode sumber di GitHub
+          </a>
+        </p>
+        <p>
+          <a
+            className="inline-flex min-h-11 items-center font-semibold text-primary underline"
+            href="/licenses.txt"
+            target="_blank"
+          >
+            Lisensi pustaka pihak ketiga
+          </a>
+        </p>
+      </div>
       <AndroidDownload />
       <section className="text-sm text-muted">
         <h2 className="mb-1 text-ink">Lisensi MIT</h2>

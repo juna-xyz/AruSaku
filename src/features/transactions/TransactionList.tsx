@@ -63,8 +63,8 @@ export function TransactionRow({ tx, showDate }: { tx: Transaction; showDate?: b
   )
 }
 
-/** Rows grouped by day with each day's net, like a ledger. */
-export function GroupedTransactions({ rows }: { rows: Transaction[] }) {
+/** Rows grouped by day with each day's net, like a ledger. `cut` is a day of which more rows follow. */
+export function GroupedTransactions({ rows, cut }: { rows: Transaction[]; cut?: string }) {
   const days = new Map<string, Transaction[]>()
   for (const t of rows) {
     const day = days.get(t.date)
@@ -75,15 +75,17 @@ export function GroupedTransactions({ rows }: { rows: Transaction[] }) {
     <div className="space-y-4">
       {[...days].map(([date, items]) => (
         <section key={date}>
-          <div className="flex justify-between gap-2 border-b border-line pb-1 text-sm text-muted">
+          <div className="flex flex-wrap justify-between gap-x-2 border-b border-line pb-1 text-sm text-muted">
             <h2 className="!text-sm">{formatDate(date, 'long')}</h2>
-            <Money
-              sign
-              value={sum(
-                items.map((t) => (t.type === 'income' ? t.amount : t.type === 'expense' ? -t.amount : 0)),
-              )}
-              className="!font-semibold"
-            />
+            {date !== cut && (
+              <Money
+                sign
+                value={sum(
+                  items.map((t) => (t.type === 'income' ? t.amount : t.type === 'expense' ? -t.amount : 0)),
+                )}
+                className="!font-semibold"
+              />
+            )}
           </div>
           <ul className="rows">
             {items.map((t) => (
@@ -135,7 +137,7 @@ export function TransactionActions() {
           </div>
         ))}
       </dl>
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 pair">
         <button type="button" className="btn btn-primary" onClick={() => open('edit')}>
           <Pencil size={16} aria-hidden /> Ubah
         </button>
