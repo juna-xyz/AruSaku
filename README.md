@@ -4,7 +4,7 @@
 
 **Kenali ke mana uangmu pergi.**
 
-**Coba langsung: <https://arusaku-gamma.vercel.app>**
+**Coba langsung: <https://arusaku-app.vercel.app>**
 
 AruSaku adalah aplikasi pencatat keuangan pribadi untuk pelajar, mahasiswa, dan siapa saja yang ingin tahu
 arus uangnya tanpa membuat akun. Tersedia sebagai PWA di browser dan sebagai aplikasi Android: data tersimpan
@@ -100,7 +100,7 @@ di [docs/ANDROID.md](docs/ANDROID.md).
 ## Memasang sebagai aplikasi
 
 - **Android, aplikasi (APK):** unduh dari [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases) atau
-  dari halaman [Android](https://arusaku-gamma.vercel.app/android) di situs. Butuh Android 8.0 ke atas dengan
+  dari halaman [Android](https://arusaku-app.vercel.app/android) di situs. Butuh Android 8.0 ke atas dengan
   Android System WebView 111+. Penyimpanannya terpisah dari versi web; lihat
   [cara pindah](docs/ANDROID.md#pindah-dari-versi-web).
 - **Android (Chrome), PWA:** buka situsnya, menu ⋮, lalu “Instal aplikasi” atau “Tambahkan ke layar utama”.
@@ -119,7 +119,8 @@ Setelah dimuat sekali, AruSaku bisa dibuka dan dipakai tanpa internet.
    kamu memilih **Gabung** atau **Ganti semua**.
 
 Password yang lupa tidak bisa dipulihkan. Alamat situs yang berbeda punya penyimpanan yang berbeda: saat
-pindah domain, ekspor backup di alamat lama lalu impor di alamat baru.
+pindah domain, ekspor backup di alamat lama lalu impor di alamat baru. Alamat pertama,
+`arusaku-gamma.vercel.app`, tetap hidup karena alasan ini.
 
 ## Penyimpanan data dan privasi
 

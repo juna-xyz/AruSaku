@@ -3,6 +3,15 @@
 Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/); versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [Belum dirilis]
+
+Sudah ada di versi web; aplikasi Android tidak berubah.
+
+### Diubah
+
+- Alamat web menjadi <https://arusaku-app.vercel.app>. Alamat lama tetap jalan supaya catatan di sana tidak
+  hilang, dan menunjukkan cara memindahkannya lewat backup.
+
 ## [1.1.1] - 2026-12-28
 
 Audit bug, keamanan, dan tampilan. Data dan backup versi sebelumnya tetap dapat dipakai.

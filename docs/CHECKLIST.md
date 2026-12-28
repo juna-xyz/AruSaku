@@ -17,7 +17,7 @@ Perbarui saat sebuah item selesai **dan diverifikasi**.
 - [x] 13. Verifikasi produksi dan laporan akhir
 - [x] 14. Audit bug dan keamanan putaran kedua, rilis 1.0.1 (lihat `CHANGELOG.md`)
 
-Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
+Produksi: <https://arusaku-app.vercel.app> (project Vercel `arusaku`; semula `arusaku-gamma.vercel.app`).
 
 ## v1.1.0 — optimasi dan rilis Android
 
@@ -46,3 +46,4 @@ Produksi: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`).
 - [x] 4. PR, CI, merge, verifikasi `main`
 - [x] 5. APK bertanda tangan, GitHub Release, `release.json`
 - [x] 6. Deploy Vercel, verifikasi produksi, samakan `dev`
+- [ ] 7. Alamat web baru `arusaku-app.vercel.app`, alamat lama menunjukkan cara pindah

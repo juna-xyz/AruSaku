@@ -6,9 +6,10 @@ Jika dokumen ini berbeda dengan kode atau git, kode dan git yang benar.
 
 ## Status
 
-- Versi web live: <https://arusaku-gamma.vercel.app> (project Vercel `arusaku`, deploy manual dari `main`).
-- 1.1.0 dirilis 27 Desember 2026: web di produksi dan APK di
-  [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases/tag/v1.1.0). Riwayat kerjanya di
+- Versi web live: <https://arusaku-app.vercel.app> (project Vercel `arusaku`, deploy manual dari `main`). Alamat pertama,
+  `arusaku-gamma.vercel.app`, **jangan dihapus atau dialihkan**: catatan pengguna tersimpan per alamat.
+- 1.1.1 dirilis 28 Desember 2026: web di produksi dan APK di
+  [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases/tag/v1.1.1). Riwayat kerjanya di
   [docs/CHECKLIST.md](docs/CHECKLIST.md).
 - `src/features/android/release.json` menentukan apakah situs menawarkan APK. Isinya hanya ditulis oleh
   `scripts/android-release.mjs publish`; `null` menyembunyikan semua ajakan mengunduh.

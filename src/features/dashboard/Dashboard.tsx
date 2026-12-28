@@ -11,7 +11,7 @@ import { budgetProgress, dailyAllowance, effectiveBudgets, goalSaved, OVERALL } 
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
 import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
 import { formatIDR, sum } from '../../lib/money'
-import { TEXT_ZOOM } from '../../lib/platform'
+import { OLD_SITE, SITE, TEXT_ZOOM } from '../../lib/platform'
 import { Empty, Money, Progress, Stepper } from '../../ui/bits'
 import { FlowBar, TrendChart } from '../../ui/charts'
 import { saveSettings } from '../../ui/feedback'
@@ -96,6 +96,29 @@ export default function Dashboard() {
           onNext={() => setOffset(offset + 1)}
         />
       </header>
+
+      {OLD_SITE && (
+        <section
+          aria-labelledby="moved"
+          className="panel mb-3 flex flex-wrap items-center gap-2 !border-primary"
+        >
+          <div className="max-w-prose grow basis-60 text-sm">
+            <h2 id="moved" className="!text-sm">
+              AruSaku pindah ke <span className="inline-block">{SITE}</span>
+            </h2>
+            <p>
+              Catatan di sini tetap aman, tetapi tidak ikut pindah sendiri. Unduh backup, lalu pulihkan
+              filenya di alamat baru dan catat di sana saja.
+            </p>
+          </div>
+          <Link to="/backup" className="btn btn-primary lg:ml-auto">
+            Unduh backup
+          </Link>
+          <a href={`https://${SITE}/backup`} className="btn">
+            Buka alamat baru
+          </a>
+        </section>
+      )}
 
       {shouldRemind(settings) && (
         <div className="panel mb-3 flex flex-wrap items-center gap-2 !border-amber">
