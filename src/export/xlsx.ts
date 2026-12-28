@@ -6,8 +6,14 @@ const RUPIAH = '"Rp" #,##0;-"Rp" #,##0'
 type Cell = Record<string, unknown> | string | null
 
 const bold = (value: string): Cell => ({ value, fontWeight: 'bold' })
-const money = (value: number, formula?: string): Cell =>
-  formula ? { type: 'Formula', value: formula, format: RUPIAH } : { type: Number, value, format: RUPIAH }
+/** The value goes along with the formula: previews in chat and mail apps do not calculate. */
+const money = (value: number, formula?: string): Cell => ({ type: Number, value, formula, format: RUPIAH })
+const ratio = (part: number, whole: number, formula: string): Cell => ({
+  type: Number,
+  value: whole > 0 ? part / whole : 0,
+  formula,
+  format: '0%',
+})
 const int = (value: number): Cell => ({ type: Number, value, format: '#,##0' })
 const date = (iso: string): Cell => {
   const [y = 1970, m = 1, d = 1] = iso.split('-').map(Number)
@@ -39,6 +45,12 @@ function buildSheets(report: ReportData) {
     ['Total pemasukan', money(report.income, total('Pemasukan'))],
     ['Total pengeluaran', money(report.expense, total('Pengeluaran'))],
     ['Arus kas bersih', money(report.net, 'B8-B9')],
+    ...(report.transfers
+      ? [
+          ['Transfer masuk', money(report.transfers.in)],
+          ['Transfer keluar', money(report.transfers.out)],
+        ]
+      : []),
     ['Saldo akhir', report.closing === null ? '-' : money(report.closing)],
     [null, null],
     [bold('Pengeluaran per kategori'), bold('Jumlah')],
@@ -107,7 +119,7 @@ function buildSheets(report: ReportData) {
           money(b.limit),
           money(b.spent),
           money(b.limit - b.spent, `C${n}-D${n}`),
-          { type: 'Formula', value: `IF(C${n}>0,D${n}/C${n},0)`, format: '0%' },
+          ratio(b.spent, b.limit, `IF(C${n}>0,D${n}/C${n},0)`),
         ]
       }),
     ),
@@ -121,8 +133,8 @@ function buildSheets(report: ReportData) {
           g.name,
           money(g.target),
           money(g.saved),
-          money(g.target - g.saved, `MAX(B${n}-C${n},0)`),
-          { type: 'Formula', value: `IF(B${n}>0,C${n}/B${n},0)`, format: '0%' },
+          money(Math.max(g.target - g.saved, 0), `MAX(B${n}-C${n},0)`),
+          ratio(g.saved, g.target, `IF(B${n}>0,C${n}/B${n},0)`),
           g.targetDate ? date(g.targetDate) : null,
         ]
       }),

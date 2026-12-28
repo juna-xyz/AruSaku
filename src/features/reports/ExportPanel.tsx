@@ -47,7 +47,7 @@ export function ExportPanel({ initial }: { initial: Range }) {
 
   return (
     <div className="mt-3 space-y-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="pair">
         <Field label="Dari">
           <input type="date" className="input" value={start} onChange={(e) => setStart(e.target.value)} />
         </Field>
@@ -69,7 +69,7 @@ export function ExportPanel({ initial }: { initial: Range }) {
             <option value="">Semua kategori</option>
             {categories?.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name}
+                {c.name} ({c.kind === 'income' ? 'masuk' : 'keluar'})
               </option>
             ))}
           </select>

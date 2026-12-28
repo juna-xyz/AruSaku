@@ -3,7 +3,7 @@ import type { Data } from '../db/data'
 import { byCategory, summarize, trend, walletBalances, type Bucket } from '../domain/finance'
 import { effectiveBudgets, goalSaved, OVERALL } from '../domain/planning'
 import type { Transaction, TxType, WalletKind } from '../domain/types'
-import { addDays, addMonths, formatRange, monthPeriod, type ISODate } from '../lib/date'
+import { addDays, formatRange, monthPeriod, type ISODate } from '../lib/date'
 import { sum } from '../lib/money'
 
 export interface ReportFilter {
@@ -82,13 +82,15 @@ export function buildReport(data: Data, filter: ReportFilter, today: ISODate) {
   const budgets: { month: string; category: string; limit: number; spent: number }[] = []
   for (
     let month = monthPeriod(start, data.settings.monthStartDay);
-    month.start <= end && budgets.length < 600;
+    month.start <= end;
     month = monthPeriod(addDays(month.end, 1), data.settings.monthStartDay)
   ) {
+    const limits = effectiveBudgets(data.budgets, month.key)
+    if (!limits.size) continue
     const spending = active.filter(
       (t) => t.type === 'expense' && t.date >= month.start && t.date <= month.end,
     )
-    for (const [id, limit] of effectiveBudgets(data.budgets, month.key)) {
+    for (const [id, limit] of limits) {
       budgets.push({
         month: month.key,
         category: id === OVERALL ? 'Semua pengeluaran' : (categoryById.get(id)?.name ?? id),
@@ -96,7 +98,6 @@ export function buildReport(data: Data, filter: ReportFilter, today: ISODate) {
         spent: sum(spending.filter((t) => id === OVERALL || t.categoryId === id).map((t) => t.amount)),
       })
     }
-    if (addMonths(month.start, 1) <= month.start) break
   }
 
   return {
@@ -109,6 +110,11 @@ export function buildReport(data: Data, filter: ReportFilter, today: ISODate) {
     opening: categoryId ? null : balanceOf(before),
     closing: categoryId ? null : balanceOf(after),
     ...totals,
+    // Only for one wallet do transfers change the balance; without them the summary would not add up.
+    transfers:
+      walletId && !categoryId && walletRows[0]
+        ? { in: walletRows[0].transferIn, out: walletRows[0].transferOut }
+        : null,
     expenseByCategory: named('expense'),
     incomeByCategory: named('income'),
     trend: trend(flows, filter) as Bucket[],
@@ -123,7 +129,7 @@ export function buildReport(data: Data, filter: ReportFilter, today: ISODate) {
       amount: t.amount,
       note: t.note,
     })),
-    wallets: walletRows,
+    wallets: categoryId ? [] : walletRows,
     categories: data.categories.map((c) => {
       const own = flows.filter((t) => t.categoryId === c.id)
       return {
