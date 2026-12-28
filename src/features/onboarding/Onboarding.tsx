@@ -6,7 +6,7 @@ import { applyImport } from '../../backup/restore'
 import { storeSnapshot } from '../../backup/snapshots'
 import { db } from '../../db/db'
 import { setSettings } from '../../db/settings'
-import { IOS_TAB, NATIVE } from '../../lib/platform'
+import { IOS_TAB, NATIVE, OLD_SITE, SITE } from '../../lib/platform'
 import { native } from '../../native/bridge'
 import { Dialog } from '../../ui/Dialog'
 import { attempt } from '../../ui/feedback'
@@ -20,6 +20,7 @@ const acknowledge = async (next?: string) => {
 
 function WebWelcome() {
   const count = useLiveQuery(() => db.transactions.count())
+  const moved = OLD_SITE && count === 0
   return (
     <Dialog title="Selamat datang di AruSaku" onClose={() => void acknowledge()}>
       <p className="text-sm font-semibold text-primary">Kenali ke mana uangmu pergi.</p>
@@ -34,8 +35,24 @@ function WebWelcome() {
           browser, data bisa dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari.
         </p>
       )}
+      {moved && (
+        <p className="mt-2 font-semibold">
+          AruSaku pindah ke <span className="inline-block">{SITE}</span>. Mulai di sana supaya catatanmu tidak
+          perlu dipindahkan nanti.
+        </p>
+      )}
       <div className="mt-4 grid gap-2">
-        <button type="button" className="btn btn-primary" data-autofocus onClick={() => acknowledge()}>
+        {moved && (
+          <a href={`https://${SITE}`} className="btn btn-primary">
+            Buka alamat baru
+          </a>
+        )}
+        <button
+          type="button"
+          className={moved ? 'btn' : 'btn btn-primary'}
+          data-autofocus
+          onClick={() => acknowledge()}
+        >
           Saya Mengerti
         </button>
         <button type="button" className="btn" onClick={() => acknowledge('/privasi')}>

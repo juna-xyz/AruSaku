@@ -1,6 +1,11 @@
 /** True only in the bundle that ships inside the Android app (`vite build --mode android`). */
 export const NATIVE = import.meta.env.MODE === 'android'
 
+export const SITE = 'arusaku-app.vercel.app'
+
+/** Browsers keep records per address, so the first address stays up and shows the way to SITE. */
+export const OLD_SITE = !NATIVE && globalThis.location?.hostname === 'arusaku-gamma.vercel.app'
+
 /**
  * AruSaku in a browser tab on an iPhone or iPad, where WebKit erases a site's storage after seven days of
  * browsing without a visit. Added to the Home Screen, it does not count as part of the browser.

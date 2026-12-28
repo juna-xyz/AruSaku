@@ -175,6 +175,7 @@ test.describe('the Android card', () => {
     await later(31)
     await page.reload()
     await card(page).getByRole('button', { name: 'Jangan tampilkan lagi' }).click()
+    await expect(card(page)).toHaveCount(0)
     await later(400)
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Anggaran' })).toBeVisible()

@@ -6,6 +6,7 @@ test('onboarding warns about local storage and stays dismissed', async ({ page }
   await page.goto('/')
   await expect(page.getByText('Data kamu disimpan di perangkat ini.')).toBeVisible()
   await page.getByRole('button', { name: 'Saya Mengerti' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Beranda' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -16,8 +17,34 @@ test('an iPhone tab says to install first, because Safari clears it after a week
   await page.goto('/')
   await expect(page.getByText('pasang dulu sebelum mencatat')).toBeVisible()
   await page.getByRole('button', { name: 'Saya Mengerti' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.goto('/backup')
   await expect(page.getByText('dihapus otomatis bila AruSaku tidak dibuka')).toBeVisible()
+})
+
+test.describe('at the old address', () => {
+  test.use({ baseURL: 'https://arusaku-gamma.vercel.app', serviceWorkers: 'block' })
+
+  test('nothing is lost, and the way to the new one is shown', async ({ page }) => {
+    await page.route('https://arusaku-gamma.vercel.app/**', async (route) => {
+      const { pathname } = new URL(route.request().url())
+      await route.fulfill({ response: await page.request.get(`http://localhost:4173${pathname}`) })
+    })
+    await page.goto('/')
+    const link = page.getByRole('link', { name: 'Buka alamat baru' })
+    await expect(page.getByRole('dialog').getByRole('link', { name: 'Buka alamat baru' })).toHaveAttribute(
+      'href',
+      'https://arusaku-app.vercel.app',
+    )
+    await page.getByRole('button', { name: 'Saya Mengerti' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(link).toHaveAttribute('href', 'https://arusaku-app.vercel.app/backup')
+    await addTransaction(page, { amount: '25000', category: 'Makanan' })
+    await page.reload()
+    await expect(balance(page)).toContainText('25.000')
+    await page.getByRole('link', { name: 'Unduh backup' }).click()
+    await expect(page.getByRole('button', { name: 'Unduh backup' })).toBeVisible()
+  })
 })
 
 test('create, edit, delete, undo and restore keep the balance right and persist', async ({ page }) => {
