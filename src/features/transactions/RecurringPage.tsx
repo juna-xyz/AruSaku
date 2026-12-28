@@ -15,6 +15,11 @@ export default function RecurringPage() {
   const { wallets, categories } = useLookup()
   const [editing, setEditing] = useState<Recurring | null>(null)
 
+  const status = (rule: Recurring) => {
+    const next = occurrenceDate(rule, rule.nextIndex)
+    if (rule.endDate && next > rule.endDate) return 'selesai'
+    return rule.active ? `berikutnya ${formatDate(next)}` : 'dijeda'
+  }
   const toggle = async (rule: Recurring) => {
     await attempt(
       async () => {
@@ -60,8 +65,7 @@ export default function RecurringPage() {
                 {rule.note && ` · ${rule.note}`}
               </p>
               <p className="text-sm text-muted">
-                {FREQUENCY_LABEL[rule.frequency]} · {wallets.get(rule.walletId)?.name} ·{' '}
-                {rule.active ? `berikutnya ${formatDate(occurrenceDate(rule, rule.nextIndex))}` : 'dijeda'}
+                {FREQUENCY_LABEL[rule.frequency]} · {wallets.get(rule.walletId)?.name} · {status(rule)}
               </p>
             </div>
             <Money value={rule.amount} />

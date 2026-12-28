@@ -86,3 +86,9 @@ export function averageDaily(expense: number, range: Range, today: ISODate) {
   const days = daysBetween(range.start, end) + 1
   return days > 0 ? Math.round(expense / days) : 0
 }
+
+/** A share in whole percent that says 100 only once it is reached. */
+export const wholePercent = (ratio: number) => {
+  const percent = Math.round(ratio * 100)
+  return ratio < 1 ? Math.min(99, percent) : percent
+}

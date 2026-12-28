@@ -1,6 +1,7 @@
 import { ArrowLeft, Calculator, ChevronLeft, ChevronRight, Check } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useSettings } from '../db/hooks'
+import { wholePercent } from '../domain/finance'
 import { calculate } from '../lib/calc'
 import { formatDigits, formatIDR, parseDigits } from '../lib/money'
 import { Link } from '../app/router'
@@ -52,7 +53,7 @@ export function PageHeader({
           <ArrowLeft size={20} aria-hidden />
         </Link>
       )}
-      <h1 className="mr-auto">{title}</h1>
+      <h1 className="min-w-0 flex-[1_1_8ch]">{title}</h1>
       {children}
     </header>
   )
@@ -122,6 +123,18 @@ export function AmountInput({
     }
   }
 
+  // Regrouping the thousands would send the caret to the end, and the next digit with it.
+  const [caret, setCaret] = useState({ digitsAfter: 0 })
+  useLayoutEffect(() => {
+    const field = input.current!
+    if (!caret.digitsAfter || !/^[\d.]+$/.test(field.value)) return
+    let at = field.value.length
+    for (let left = caret.digitsAfter; left && at;) if (field.value[--at] !== '.') left--
+    // Before a dot rather than after it, so Backspace always reaches a digit.
+    if (field.value[at - 1] === '.') at--
+    field.setSelectionRange(at, at)
+  }, [caret])
+
   const collapse = () => {
     if (draft && !draft.error) setDraft({ text: null, value: draft.value })
   }
@@ -149,8 +162,8 @@ export function AmountInput({
       <label className="label" htmlFor={`amount-${label}`}>
         {label}
       </label>
-      <div className={`flex gap-2 ${large ? 'max-[374px]:gap-1' : ''}`}>
-        <div className="input flex items-center gap-2 focus-within:outline-2 focus-within:outline-primary">
+      <div className={`flex flex-wrap gap-2 ${large ? 'max-[374px]:gap-1' : ''}`}>
+        <div className="input flex flex-[1_1_12ch] items-center gap-2 focus-within:outline-2 focus-within:outline-primary">
           <span className="shrink-0 font-semibold text-muted">Rp</span>
           <input
             ref={input}
@@ -163,7 +176,11 @@ export function AmountInput({
             className={`amount w-full min-w-0 bg-transparent py-2 outline-none ${size}`}
             placeholder="0"
             value={shown}
-            onChange={(e) => edit(e.target.value)}
+            onChange={(e) => {
+              const { value: typed, selectionStart } = e.target
+              setCaret({ digitsAfter: typed.slice(selectionStart ?? typed.length).replace(/\D/g, '').length })
+              edit(typed)
+            }}
             onBlur={collapse}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? resultId : undefined}
@@ -272,14 +289,14 @@ export function Toggle({
 }) {
   return (
     <label className="row cursor-pointer">
-      <span className="mr-auto">
+      <span className="min-w-0 flex-1">
         <span className="block font-semibold">{label}</span>
         {hint && <span className="block text-sm text-muted">{hint}</span>}
       </span>
       <input
         type="checkbox"
         role="switch"
-        className="size-6 shrink-0 accent-primary"
+        className="switch"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
@@ -362,7 +379,7 @@ export function Progress({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.min(100, Math.round(ratio * 100))}
+      aria-valuenow={Math.min(100, wholePercent(ratio))}
       className="h-2 overflow-hidden rounded-full bg-sunken"
     >
       <div

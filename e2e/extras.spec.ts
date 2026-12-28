@@ -60,7 +60,13 @@ test('a favourite fills in the form and survives renaming and removal', async ({
   await expect(form(page).getByLabel('Nominal', { exact: true })).toBeVisible()
   await expect(form(page).getByRole('button', { name: 'Makan siang', exact: true })).toHaveCount(0)
 
+  // Chosen on its own page it is, with the replacement pointed out.
   await page.goto('/favorit')
+  await page.getByRole('button', { name: /^Makan siang/ }).click()
+  await expect(form(page).getByText('sudah diarsipkan')).toBeVisible()
+  await expect(form(page).getByRole('radio', { name: 'Dompet lain' })).toBeChecked()
+  await page.keyboard.press('Escape')
+
   await page.getByRole('button', { name: 'Ubah favorit Makan siang' }).click()
   await page.getByRole('button', { name: 'Hapus dari Favorit' }).click()
   await expect(page.getByText('Belum ada favorit')).toBeVisible()

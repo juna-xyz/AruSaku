@@ -45,12 +45,19 @@ export function errorMessage(error: unknown): string {
   return 'Terjadi kesalahan. Data tidak diubah; coba muat ulang aplikasi.'
 }
 
+/** Android: a light tap that confirms a saved record. */
+export function haptic() {
+  if (NATIVE) void getSettings().then(({ haptics }) => (haptics ? native.haptic() : undefined))
+}
+
 /** Runs a write; success is only reported after it has committed. */
 export async function attempt(work: () => Promise<unknown>, success?: string) {
   try {
     await work()
-    if (success) toast(success)
-    if (NATIVE && success) void getSettings().then(({ haptics }) => (haptics ? native.haptic() : undefined))
+    if (success) {
+      toast(success)
+      haptic()
+    }
     return true
   } catch (error) {
     toast(errorMessage(error), { error: true })

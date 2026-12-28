@@ -1,5 +1,6 @@
 import { db } from '../../db/db'
 import { getSettings } from '../../db/settings'
+import { wholePercent } from '../../domain/finance'
 import { budgetProgress, effectiveBudgets, OVERALL } from '../../domain/planning'
 import { monthPeriod, type ISODate } from '../../lib/date'
 import { sum } from '../../lib/money'
@@ -24,7 +25,7 @@ export async function budgetAlert(categoryId: string, date: ISODate, amount: num
     const name = id === OVERALL ? 'bulanan' : ((await db.categories.get(id))?.name ?? '')
     return now.status === 'over'
       ? ` Anggaran ${name} terlampaui.`
-      : ` Anggaran ${name} sudah ${Math.round(now.ratio * 100)}%.`
+      : ` Anggaran ${name} sudah ${wholePercent(now.ratio)}%.`
   }
   return ''
 }

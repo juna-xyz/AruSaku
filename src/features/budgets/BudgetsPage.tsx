@@ -115,7 +115,7 @@ export default function BudgetsPage() {
               >
                 <Badge icon={t.icon} color={t.color} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex justify-between gap-2">
+                  <span className="flex flex-wrap justify-between gap-x-2">
                     <span className="truncate font-semibold">{t.name}</span>
                     {limit ? (
                       <Money value={limit} />
@@ -160,29 +160,31 @@ export default function BudgetsPage() {
       {history.length > 0 && (
         <section className="mt-6">
           <h2 className="mb-2">Riwayat anggaran keseluruhan</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-muted">
-                <th className="py-1 font-semibold">Bulan</th>
-                <th className="py-1 text-right font-semibold">Terpakai</th>
-                <th className="py-1 text-right font-semibold">Batas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.map(({ month, limit, spent }) => (
-                <tr key={month.key} className="border-t border-line">
-                  <td className="py-2">{formatDate(month.start, 'monthShort')}</td>
-                  <td className="py-2 text-right">
-                    <Money value={spent} className={spent > limit! ? 'text-danger' : ''} />
-                    {spent > limit! && <span className="sr-only"> melebihi batas</span>}
-                  </td>
-                  <td className="py-2 text-right">
-                    <Money value={limit!} />
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted">
+                  <th className="py-1 font-semibold">Bulan</th>
+                  <th className="py-1 text-right font-semibold">Terpakai</th>
+                  <th className="py-1 text-right font-semibold">Batas</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {history.map(({ month, limit, spent }) => (
+                  <tr key={month.key} className="border-t border-line">
+                    <td className="py-2">{formatDate(month.start, 'monthShort')}</td>
+                    <td className="py-2 text-right">
+                      <Money value={spent} className={spent > limit! ? 'text-danger' : ''} />
+                      {spent > limit! && <span className="sr-only"> melebihi batas</span>}
+                    </td>
+                    <td className="py-2 text-right">
+                      <Money value={limit!} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
       {editing && <BudgetForm target={editing} periodKey={period.key} onClose={() => setEditing(null)} />}
