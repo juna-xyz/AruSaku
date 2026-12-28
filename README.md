@@ -1,189 +1,182 @@
-<img src="public/logo-light.svg" alt="AruSaku" width="220" />
-
-# AruSaku
-
-**Kenali ke mana uangmu pergi.**
-
-**Coba langsung: <https://arusaku-app.vercel.app>**
-
-AruSaku adalah aplikasi pencatat keuangan pribadi untuk pelajar, mahasiswa, dan siapa saja yang ingin tahu
-arus uangnya tanpa membuat akun. Tersedia sebagai PWA di browser dan sebagai aplikasi Android: data tersimpan
-di perangkatmu dan tidak dikirim ke mana pun.
-
-<p>
-  <img src="docs/screenshots/beranda-light.png" alt="Beranda dengan total saldo dan pengeluaran per kategori" width="240" />
-  <img src="docs/screenshots/tambah-light.png" alt="Form tambah transaksi" width="240" />
-  <img src="docs/screenshots/beranda-dark.png" alt="Beranda dalam mode gelap" width="240" />
-</p>
-<p>
-  <img src="docs/screenshots/beranda-desktop.png" alt="Beranda pada layar desktop" width="736" />
+<p align="center">
+  <a href="https://arusaku-app.vercel.app/"><img src="docs/assets/arusaku.svg" alt="Logo AruSaku" width="80" height="80"></a>
 </p>
 
-_Semua angka pada screenshot adalah data sintetis._
+<h1 align="center">AruSaku</h1>
+
+<p align="center">
+  <strong>Kenali ke mana uangmu pergi.</strong><br>
+  Catat pengeluaran, atur anggaran, dan pantau tabungan di HP atau laptop.<br>
+  Tanpa akun, tanpa iklan, dan tetap bisa dipakai saat offline.
+</p>
+
+<p align="center">
+  <strong><a href="https://arusaku-app.vercel.app/">Buka AruSaku ↗</a></strong> ·
+  <a href="https://arusaku-app.vercel.app/android">Unduh untuk Android</a> ·
+  <a href="#fitur">Fitur</a> ·
+  <a href="#privasi-dan-backup">Privasi &amp; backup</a> ·
+  <a href="#jalankan-lokal">Jalankan lokal</a>
+</p>
+
+<p align="center">
+  <a href="#yang-baru"><strong>v1.1.1</strong></a> · PWA dan Android · Data 100% di perangkatmu · <a href="LICENSE">MIT</a>
+</p>
+
+## Pratinjau
+
+<table>
+  <tr>
+    <th width="63%">Desktop · Beranda dan Laporan</th>
+    <th width="37%">HP · Transaksi</th>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="docs/assets/beranda-gelap.webp"><img src="docs/assets/beranda-gelap.webp" width="100%" alt="Beranda mode gelap dengan saldo, pengeluaran per kategori, sisa anggaran, dan target tabungan"></a><br>
+      <a href="docs/assets/laporan-terang.webp"><img src="docs/assets/laporan-terang.webp" width="100%" alt="Laporan bulanan mode terang dengan perbandingan pemasukan dan pengeluaran setiap pekan"></a>
+    </td>
+    <td align="center">
+      <a href="docs/assets/transaksi-hp.webp"><img src="docs/assets/transaksi-hp.webp" width="100%" alt="Riwayat transaksi mode gelap di HP, dikelompokkan per hari dengan pencarian dan filter"></a>
+    </td>
+  </tr>
+</table>
+
+_Semua angka dan catatan di gambar memakai data contoh. Ketuk gambar untuk memperbesar._
+
+## Mulai mencatat
+
+1. Buka [Dompet](https://arusaku-app.vercel.app/dompet) dan isi saldo awal uang tunai, rekening, atau dompet digital.
+2. Pilih **Tambah → Pengeluaran**. Misalnya, masukkan Rp25.000 untuk makan siang, pilih kategori **Makanan** dan dompet yang kamu pakai, lalu simpan.
+3. Buka [Anggaran](https://arusaku-app.vercel.app/anggaran) untuk menentukan batas belanja. Di Beranda, kamu bisa melihat sisa anggaran dan jatah per hari.
+
+<details>
+<summary><strong>Lihat contoh pencatatan dan anggaran di HP</strong></summary>
+
+<p align="center">
+  <a href="docs/assets/tambah-hp.webp"><img src="docs/assets/tambah-hp.webp" width="43%" alt="Form pengeluaran Rp25.000 dengan kategori Makanan dan dompet Bank Contoh"></a>
+  <a href="docs/assets/anggaran-hp.webp"><img src="docs/assets/anggaran-hp.webp" width="43%" alt="Anggaran bulanan dengan batas total, sisa per kategori, dan riwayat pemakaian"></a>
+</p>
+
+</details>
 
 ## Fitur
 
-- **Transaksi:** pemasukan, pengeluaran, transfer; ubah, duplikat, hapus, urungkan; cari, urutkan, filter;
-  kalkulator di kolom nominal; favorit untuk catatan yang sering dibuat.
-- **Berulang:** harian, mingguan, bulanan, tahunan; jadwal bisa diubah, dijeda, atau dihapus. Yang
-  terlewat dibuat saat aplikasi dibuka lagi, tanpa duplikat.
-- **Dompet dan kategori:** saldo awal, ikon, warna, arsip; kategori bisa dipindahkan sebelum dihapus.
-- **Anggaran:** batas total dan per kategori, peringatan saat mendekati dan melewati batas, riwayat,
-  dan jatah harian dari sisa anggaran.
-- **Target tabungan:** menandai uang yang sudah ada di dompet, sehingga tidak terhitung dua kali.
-- **Beranda dan laporan:** harian sampai tahunan atau rentang bebas, perbandingan periode sebelumnya, rasio
-  tabungan, awal bulan bisa disesuaikan dengan tanggal gajian.
-- **Ekspor:** PDF siap cetak, Excel (`.xlsx`), CSV, dan backup JSON.
-- **Pemulihan:** backup berpassword opsional, pemeriksaan file tanpa mengubah data, pratinjau sebelum impor,
-  gabung atau ganti, snapshot lokal, Sampah 30 hari.
-- **Kunci aplikasi:** biometrik atau kunci layar di Android, PIN di web ([batasannya](SECURITY.md)).
-- **PWA:** bisa dipasang, dipakai offline, mode terang/gelap, mode ringan untuk perangkat lambat, dan pintasan
-  keyboard (tekan `?`).
+| Kebutuhan                                                                                               | Yang bisa kamu lakukan                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Catatan harian](https://arusaku-app.vercel.app/transaksi)                                              | Catat uang masuk dan keluar dengan bantuan kalkulator. Cari, urutkan, filter, ubah, atau duplikat transaksi.                                      |
+| [Dompet](https://arusaku-app.vercel.app/dompet) dan [kategori](https://arusaku-app.vercel.app/kategori) | Beri ikon dan warna, lalu arsipkan yang tak dipakai. Transfer antardompet tidak menambah pemasukan atau pengeluaran.                              |
+| [Favorit](https://arusaku-app.vercel.app/favorit)                                                       | Simpan transaksi yang sering kamu buat, misalnya ongkos ke kampus, untuk dipakai lagi.                                                            |
+| [Transaksi berulang](https://arusaku-app.vercel.app/berulang)                                           | Atur atau jeda jadwal harian hingga tahunan. Saat aplikasi dibuka lagi, jadwal yang terlewat dicatat sekali.                                      |
+| [Anggaran](https://arusaku-app.vercel.app/anggaran)                                                     | Pasang batas total atau per kategori. Lihat riwayat dan peringatan saat belanja mendekati atau melewati batas.                                    |
+| [Target tabungan](https://arusaku-app.vercel.app/target)                                                | Tandai sebagian saldo untuk tujuan tertentu, misalnya laptop baru. Saldo tetap sama dan uangnya tidak dihitung dua kali.                          |
+| [Laporan dan ekspor](https://arusaku-app.vercel.app/laporan)                                            | Pilih rentang tanggal, bandingkan periode, dan cek rasio tabungan. Unduh PDF, Excel, atau CSV.                                                    |
+| [Sampah](https://arusaku-app.vercel.app/sampah)                                                         | Salah hapus? Langsung urungkan atau pulihkan dari Sampah dalam 30 hari.                                                                           |
+| [Pengaturan](https://arusaku-app.vercel.app/pengaturan)                                                 | Sesuaikan awal bulan dengan tanggal gajian, pilih tema terang atau gelap, dan aktifkan mode ringan. Di desktop, tekan `?` untuk melihat pintasan. |
 
-## Teknologi
+## Pasang di perangkatmu
 
-| Bagian   | Pilihan                                   | Alasan singkat                                    |
-| -------- | ----------------------------------------- | ------------------------------------------------- |
-| UI       | React 19, TypeScript strict, Tailwind CSS | Komponen ringan buatan sendiri di atas token CSS  |
-| Build    | Vite 8, vite-plugin-pwa (Workbox)         | Pemecahan kode per halaman, precache untuk luring |
-| Data     | Dexie 4 di atas IndexedDB                 | Transaksi atomik, index, migrasi                  |
-| Ekspor   | jsPDF + AutoTable, write-excel-file       | Dimuat hanya saat diminta, dijalankan di worker   |
-| Android  | Capacitor 9, satu plugin Java kecil       | Kode web yang sama, tanpa izin internet           |
-| Enkripsi | Web Crypto (PBKDF2, AES-256-GCM)          | Bawaan browser, tanpa kripto buatan sendiri       |
-| Test     | Vitest, fake-indexeddb, Playwright, axe   | Unit, integrasi, end-to-end, aksesibilitas        |
+| Perangkat                        | Cara memasang                                                                                                                                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Android · APK                    | Buka [halaman Android](https://arusaku-app.vercel.app/android) atau [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases). Perlu Android 8.0+ dan Android System WebView 111+. Pasang pembaruan secara manual. |
+| Android · Chrome                 | Buka [AruSaku](https://arusaku-app.vercel.app/), ketuk **⋮**, lalu **Instal aplikasi** atau **Tambahkan ke layar utama**.                                                                                                |
+| iPhone atau iPad · Safari        | Pilih **Bagikan → Tambah ke Layar Utama**.                                                                                                                                                                               |
+| Laptop atau PC · Chrome dan Edge | Klik ikon instal di bilah alamat.                                                                                                                                                                                        |
 
-Tidak ada router, library state global, library grafik, atau library tanggal: kebutuhan AruSaku cukup
-dengan fitur browser.
+Versi web (PWA) bisa dibuka tanpa internet setelah selesai dimuat pertama kali. Aplikasi Android sudah memuat semua yang diperlukan di dalam APK dan tidak meminta izin internet.
 
-## Arsitektur
+**Pindah dari web ke Android?** Catatan di browser dan aplikasi Android tersimpan terpisah. Buat backup di web, lalu pilih **Impor backup AruSaku** di aplikasi Android. [Panduan pindah data](docs/ANDROID.md#pindah-dari-versi-web)
 
-```
-src/lib        uang (integer Rupiah) dan tanggal lokal, fungsi murni
-src/domain     saldo, ringkasan, anggaran, target, jadwal berulang, validasi
-src/db         skema Dexie dan semua operasi tulis (ops.ts)
-src/backup     format backup, enkripsi, restore, snapshot
-src/export     laporan, CSV, XLSX, PDF, worker
-src/features   halaman per fitur
-src/native     jembatan ke plugin Android (android/ berisi proyek Gradle)
-src/ui         komponen bersama
-src/app        shell, router, registrasi service worker
-```
+## Privasi dan backup
 
-Dependency mengalir satu arah: `features → db/backup/export → domain → lib`. Saldo tidak pernah disimpan;
-selalu dihitung dari saldo awal dompet dan transaksi aktif.
+Catatan keuangan disimpan di perangkatmu. AruSaku tidak punya server penyimpan data, analitik, pelacak, atau sinkronisasi otomatis antarperangkat.
 
-## Menjalankan secara lokal
+**Simpan backup di luar browser.** Menghapus data situs juga menghapus salinan lokal (snapshot). Catatan bisa hilang saat memakai mode privat, mereset perangkat, atau ketika browser membersihkan penyimpanan yang hampir penuh.
 
-Butuh Node.js 22.12 sampai 24.
+1. Buka **Lainnya → [Backup & pemulihan](https://arusaku-app.vercel.app/backup)**. Aktifkan **Lindungi dengan password** jika ingin mengenkripsi file JSON.
+2. Pilih **Unduh backup** di web atau **Simpan backup** di Android. Pastikan file tersimpan dan salin ke tempat lain. Password yang terlupa tidak bisa dipulihkan.
+3. Untuk mengecek file, buka **Periksa atau pulihkan file**. Cek jumlah transaksi dan saldo di pratinjau. Data baru berubah setelah kamu memilih **Gabungkan** atau **Ganti semua** dan mengonfirmasi **Pulihkan**.
+
+> **Masih punya catatan di [alamat lama](https://arusaku-gamma.vercel.app/)?** Buka alamat itu di browser dan perangkat yang kamu pakai dulu. Unduh backup, lalu pulihkan di [alamat baru](https://arusaku-app.vercel.app/). Setiap alamat punya penyimpanan sendiri.
+
+<details>
+<summary><strong>Apa yang dilindungi kunci aplikasi?</strong></summary>
+
+PIN di web serta biometrik atau kunci layar di Android membatasi akses ke tampilan aplikasi. Data lokal tetap tidak terenkripsi oleh AruSaku. File PDF, Excel, CSV, dan backup tanpa password dapat dibaca siapa pun yang memegang filenya.
+
+AruSaku meminta penyimpanan persisten, tetapi browser bisa menolaknya. Snapshot membantu membatalkan perubahan selama data situs masih ada. Aplikasi Android juga membuat salinan pemulihan harian.
+
+Baca [model keamanan dan cara melaporkan kerentanan](SECURITY.md).
+
+</details>
+
+## Yang baru
+
+**[v1.1.1](https://github.com/juna-xyz/AruSaku/releases/tag/v1.1.1)** memperbaiki tampilan saat ukuran huruf diperbesar, penyuntingan nominal, dan perhitungan total harian. Laporan satu dompet kini menyertakan transfer masuk dan keluar agar saldo akhir sesuai.
+
+<details>
+<summary>Rilis sebelumnya, kompatibilitas, dan batasan</summary>
+
+- **v1.1.0** menghadirkan aplikasi Android, kalkulator nominal, favorit, jatah harian, dan kunci aplikasi. Lihat [riwayat lengkap](CHANGELOG.md).
+- **Browser** yang dituju adalah Chrome dan Edge 111+, Firefox 128+, serta Safari 16.4+. Pengujian otomatis memakai Chromium, Firefox, dan WebKit. APK sudah diuji di emulator Android 11, 15, dan 17.
+- **Mata uang** yang didukung adalah Rupiah tanpa desimal. Jadwal berulang diproses saat aplikasi dibuka.
+- **PDF** mendukung aksara Latin, Yunani, dan Kiril. Emoji dihilangkan dan aksara lain bisa tampil sebagai `?`. Gunakan CSV atau Excel untuk mempertahankannya.
+- **Rencana tanpa jadwal** mencakup impor CSV dari aplikasi lain serta pengujian di iPhone, Android kelas bawah fisik, dan pembaca layar.
+
+</details>
+
+## Jalankan lokal
+
+Gunakan **Node.js 24** sesuai [`.nvmrc`](.nvmrc) dan npm.
 
 ```sh
-git clone https://github.com/juna-xyz/AruSaku.git
+git clone --branch dev https://github.com/juna-xyz/AruSaku.git
 cd AruSaku
 npm ci
 npm run dev
 ```
 
-| Perintah                          | Fungsi                                        |
-| --------------------------------- | --------------------------------------------- |
-| `npm run dev`                     | Server pengembangan                           |
-| `npm run build`                   | Build produksi ke `dist/`                     |
-| `npm run preview`                 | Sajikan `dist/` dengan header keamanan        |
-| `npm run check`                   | Lint, format, typecheck, unit test, dan build |
-| `npm test`                        | Unit dan integration test                     |
-| `npm run e2e`                     | Playwright terhadap build (`build` dulu)      |
-| `PERF=1 npx playwright test perf` | Ukur waktu interaksi 100–10.000 transaksi     |
-| `npm run build:android`           | Siapkan isi aplikasi Android                  |
+Buka alamat lokal yang ditampilkan Vite di terminal.
 
-Untuk e2e pertama kali: `npx playwright install chromium firefox webkit`. Membangun dan merilis APK dijelaskan
-di [docs/ANDROID.md](docs/ANDROID.md).
+<details>
+<summary><strong>Teknologi dan arsitektur</strong></summary>
 
-## Memasang sebagai aplikasi
+| Bagian                                                         | Isi                                                                                                                                |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Aplikasi](src/app), [fitur](src/features), [komponen](src/ui) | React 19, TypeScript strict, Tailwind CSS, dan [sistem desain AruSaku](DESIGN.md).                                                 |
+| [Logika dasar](src/lib) dan [domain](src/domain)               | Nominal berupa bilangan bulat Rupiah, tanggal lokal, perhitungan saldo, anggaran, dan jadwal.                                      |
+| [Database](src/db)                                             | Dexie 4 di atas IndexedDB. Semua perubahan data lewat [ops.ts](src/db/ops.ts). Saldo dihitung dari saldo awal dan transaksi aktif. |
+| [Backup](src/backup)                                           | Validasi, snapshot, dan enkripsi opsional dengan Web Crypto, PBKDF2, dan AES-256-GCM.                                              |
+| [Ekspor](src/export)                                           | Worker memuat jsPDF, AutoTable, dan write-excel-file saat diperlukan.                                                              |
+| [Web](vite.config.ts)                                          | Vite 8 dan Workbox untuk PWA. [CSP](vercel.json) membatasi koneksi ke alamat aplikasi sendiri.                                     |
+| [Android](android)                                             | Capacitor 9 dengan [penghubung native](src/native) dan plugin Java. Bundle web tidak memuat Capacitor.                             |
 
-- **Android, aplikasi (APK):** unduh dari [GitHub Releases](https://github.com/juna-xyz/AruSaku/releases) atau
-  dari halaman [Android](https://arusaku-app.vercel.app/android) di situs. Butuh Android 8.0 ke atas dengan
-  Android System WebView 111+. Penyimpanannya terpisah dari versi web; lihat
-  [cara pindah](docs/ANDROID.md#pindah-dari-versi-web).
-- **Android (Chrome), PWA:** buka situsnya, menu ⋮, lalu “Instal aplikasi” atau “Tambahkan ke layar utama”.
-- **iPhone/iPad (Safari):** tombol Bagikan, lalu “Tambah ke Layar Utama”.
-- **Desktop (Chrome/Edge):** ikon instal di bilah alamat.
+Dependensi mengalir dari `features → db/backup/export → domain → lib`. Logika domain dapat diuji tanpa UI atau IndexedDB.
 
-Setelah dimuat sekali, AruSaku bisa dibuka dan dipakai tanpa internet.
+</details>
 
-## Backup dan pemulihan
+<details>
+<summary><strong>Pengujian, performa, dan rilis</strong></summary>
 
-1. Buka **Lainnya → Backup & pemulihan**, lalu **Unduh backup**. Centang “Lindungi dengan password” bila
-   filenya akan disimpan di tempat yang bisa diakses orang lain.
-2. Simpan file di luar browser, misalnya di drive lain atau perangkat lain, dan pastikan filenya benar-benar
-   ada. Browser tidak memberi tahu aplikasi apakah unduhan tersimpan.
-3. Untuk memulihkan, pilih file di bagian **Pulihkan dari file**. AruSaku menampilkan isinya dahulu, lalu
-   kamu memilih **Gabung** atau **Ganti semua**.
+| Perintah                               | Kegunaan                                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm run check`                        | Jalankan lint, pemeriksaan format, tipe, tes, dan build produksi.                                |
+| `npm test`                             | Jalankan tes unit dan integrasi dengan Vitest dan fake-indexeddb.                                |
+| `npm run build` lalu `npm run preview` | Buat dan sajikan hasil build di `dist/` dengan header keamanan.                                  |
+| `npm run e2e`                          | Uji build dengan Playwright di Chromium, Firefox, dan WebKit, termasuk aksesibilitas dengan axe. |
+| `PERF=1 npx playwright test perf`      | Ukur waktu interaksi dengan data sintetis.                                                       |
+| `npm run build:android`                | Siapkan build web untuk proyek Android.                                                          |
 
-Password yang lupa tidak bisa dipulihkan. Alamat situs yang berbeda punya penyimpanan yang berbeda: saat
-pindah domain, ekspor backup di alamat lama lalu impor di alamat baru. Alamat pertama,
-`arusaku-gamma.vercel.app`, tetap hidup karena alasan ini.
+Sebelum tes lintas browser pertama, jalankan `npx playwright install chromium firefox webkit`.
 
-## Penyimpanan data dan privasi
+Pada 10.000 transaksi, waktu dari menyimpan hingga saldo tampil turun dari 562 ms di v1.0.1 menjadi 81 ms di v1.1.0. Pengukuran memakai Chromium dengan CPU diperlambat 4× di laptop. Pada v1.1.0, unduhan awal mencakup 132 KB JavaScript dan 8 KB CSS (gzip). Uji Lighthouse seluler lokal mencatat skor performa 98 dan aksesibilitas 100. Lihat [metode, hasil lengkap, dan batas pengukuran](docs/PERFORMANCE.md).
 
-- Semua catatan ada di IndexedDB pada perangkatmu. Tidak ada backend, akun, analitik, iklan, atau telemetri.
-- Server hanya mengirim file aplikasi. Content Security Policy membatasi koneksi ke origin aplikasi sendiri.
-- AruSaku meminta penyimpanan persisten, tetapi browser berhak menolak.
+Kerjakan perubahan di `dev`, lalu jalankan pemeriksaan dan buka PR ke `main`. Setelah CI hijau dan PR digabung, verifikasi build dan fungsi utama di `main`. Deploy otomatis dari Git dimatikan. Deploy produksi ke Vercel dari `main`, periksa situs, lalu sinkronkan `dev`.
 
-### Risiko kehilangan data
+Lihat [panduan kontribusi](CONTRIBUTING.md), [aturan proyek](AGENTS.md), dan [panduan rilis Android](docs/ANDROID.md).
 
-Data bisa hilang atau tidak tersedia jika kamu menghapus data situs, memakai mode privat, berganti browser
-atau perangkat, mereset perangkat, atau browser membersihkan penyimpanan saat ruang menipis. Snapshot lokal
-ikut hilang bersama data situs. Hanya file backup di luar browser yang melindungimu dari hal itu.
+</details>
 
-Detail model keamanan ada di [SECURITY.md](SECURITY.md).
+## Kontribusi dan lisensi
 
-## Kompatibilitas browser
+Punya ide atau menemukan bug? Buka [GitHub Issues](https://github.com/juna-xyz/AruSaku/issues) dengan data contoh. Untuk masalah keamanan, ikuti [panduan pelaporan privat](SECURITY.md). Jangan lampirkan catatan atau backup keuangan asli.
 
-Dibangun untuk Chrome dan Edge 111+, Firefox 128+, serta Safari 16.4+. Test otomatis berjalan di Chromium,
-Firefox, dan WebKit versi terbaru. Aplikasi Android diuji di emulator Android 11, 15, dan 17. Safari di iPhone,
-perangkat Android fisik, dan pembaca layar belum diuji.
-
-## Performa
-
-Unduhan awal 132 KB JavaScript dan 8 KB CSS (gzip). Lighthouse mobile: Performance 98, Accessibility 100. Pada 10.000
-transaksi dengan CPU diperlambat 4×:
-
-| Interaksi                       |    1.0.1 |  1.1.0 |
-| ------------------------------- | -------: | -----: |
-| Membuka aplikasi                |   749 ms | 424 ms |
-| Simpan sampai saldo baru tampil |   562 ms |  81 ms |
-| Mencari catatan terlama         | 1.165 ms | 342 ms |
-| Mengurutkan dari terbesar       | 1.291 ms | 386 ms |
-
-Cara mengukur, ukuran data lain, dan yang tidak membaik ada di [docs/PERFORMANCE.md](docs/PERFORMANCE.md). Ponsel fisik
-belum diukur.
-
-## Batasan yang diketahui
-
-- PDF mendukung aksara Latin, Yunani, dan Kiril. Emoji dihilangkan dan aksara lain, misalnya Arab atau
-  Tionghoa, tampil sebagai `?`. CSV dan Excel menyimpannya utuh.
-- Data di perangkat tidak dienkripsi, juga saat kunci aplikasi aktif.
-- Aplikasi Android tidak memperbarui dirinya sendiri; versi baru diunduh dan dipasang manual.
-- Tidak ada sinkronisasi antar perangkat; pindah data lewat backup.
-- Transaksi berulang dibuat saat aplikasi dibuka, bukan di latar belakang.
-- Satu mata uang: Rupiah tanpa desimal.
-
-## Roadmap
-
-Belum dijadwalkan, dan hanya akan dikerjakan bila tidak mengorbankan prinsip lokal-dulu:
-
-- Uji pada iPhone, pembaca layar, dan perangkat Android kelas bawah fisik.
-- Impor CSV dari aplikasi lain.
-
-## Kontribusi dan alur branch
-
-Pengembangan dilakukan di `dev`, lalu masuk ke `main` lewat Pull Request setelah CI hijau. Produksi di-deploy
-dari `main`. Lihat [CONTRIBUTING.md](CONTRIBUTING.md) dan [CHANGELOG.md](CHANGELOG.md).
-
-## Deploy
-
-Produksi di Vercel hanya di-deploy dari commit `main` yang sudah lolos CI dan diverifikasi. Deploy otomatis
-dari Git dimatikan di `vercel.json`, sehingga push saja tidak mengubah situs.
-
-## Lisensi dan penulis
-
-[MIT](LICENSE). Developed by [Juna (@juna-xyz)](https://github.com/juna-xyz).
+Dibuat oleh [Juna (@juna-xyz)](https://github.com/juna-xyz) · [Lisensi MIT](LICENSE)
