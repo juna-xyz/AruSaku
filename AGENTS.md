@@ -71,3 +71,5 @@ lewat PR biasa sebelum deploy (urutan lengkap di [docs/ANDROID.md](docs/ANDROID.
 
 Jangan commit fitur langsung ke `main`, jangan force-push branch bersama, jangan deploy `dev` ke produksi, jangan
 commit APK, AAB, atau kunci.
+
+`context.md` hanya catatan lokal untuk agent: jangan pernah di-commit atau di-push, termasuk dengan `git add -f`.

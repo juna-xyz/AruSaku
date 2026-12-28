@@ -17,5 +17,6 @@ playwright-report/
 arusaku-backup*.json
 
 # Local agent/editor settings
+context.md
 .claude/
 release/
