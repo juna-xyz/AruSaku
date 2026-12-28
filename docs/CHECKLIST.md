@@ -46,4 +46,4 @@ Produksi: <https://arusaku-app.vercel.app> (project Vercel `arusaku`; semula `ar
 - [x] 4. PR, CI, merge, verifikasi `main`
 - [x] 5. APK bertanda tangan, GitHub Release, `release.json`
 - [x] 6. Deploy Vercel, verifikasi produksi, samakan `dev`
-- [ ] 7. Alamat web baru `arusaku-app.vercel.app`, alamat lama menunjukkan cara pindah
+- [x] 7. Alamat web baru `arusaku-app.vercel.app`, alamat lama menunjukkan cara pindah
