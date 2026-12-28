@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, dev]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
@@ -83,6 +83,8 @@ jobs:
           cache: gradle
       - run: npm run build:android
       - run: git diff --exit-code -- android
+      # The official checksum for Gradle 9.8.2; it changes with distributionUrl.
+      - run: echo '3b8a25775a69158b5ad2b1d17a80a88dc7b40a352a73eb27d06c612a7ce68e98  android/gradle/wrapper/gradle-wrapper.jar' | sha256sum -c
       - run: ./gradlew --console=plain lintRelease assembleDebug assembleRelease
         working-directory: android
 
