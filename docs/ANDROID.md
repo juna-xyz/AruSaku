@@ -80,7 +80,7 @@ AAB hanya untuk kemungkinan Google Play di kemudian hari; saat ini tidak dipubli
 
 ```sh
 sha256sum -c SHA256SUMS.txt --ignore-missing
-apksigner verify --print-certs AruSaku-v1.1.0.apk
+apksigner verify --print-certs AruSaku-v1.1.1.apk
 ```
 
 Sidik jari sertifikat harus sama dengan isi `android/release-certificate.sha256`.
