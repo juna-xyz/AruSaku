@@ -107,7 +107,9 @@ export function ImportPanel() {
       const now = previewImport({ ...loaded.data, transactions: [] }, await readData())
       setRestored({ ...now.counts, balance: now.balance })
     }
+    setBusy(true)
     if (await attempt(work, 'Data dipulihkan')) reset()
+    setBusy(false)
   }
 
   return (
@@ -124,6 +126,8 @@ export function ImportPanel() {
           // Android hides files whose type it does not know, and chat apps often drop the type.
           accept={NATIVE ? undefined : '.json,application/json'}
           className="input py-2"
+          // A slow file must not finish after, and replace, the one chosen next.
+          disabled={busy}
           onChange={choose}
         />
       </Field>
@@ -135,7 +139,7 @@ export function ImportPanel() {
         </p>
       )}
       <div aria-live="polite">
-        {busy && <p className="text-sm text-muted">Memeriksa file…</p>}
+        {busy && !loaded && <p className="text-sm text-muted">Memeriksa file…</p>}
         {error && <p className="text-sm font-semibold text-danger">{error}</p>}
       </div>
       {needsPassword && (
@@ -222,12 +226,12 @@ export function ImportPanel() {
               </label>
             </>
           )}
-          <div className="grid grid-cols-2 gap-2">
-            <button type="button" className="btn" onClick={reset}>
+          <div className="pair">
+            <button type="button" className="btn" disabled={busy} onClick={reset}>
               Batal
             </button>
-            <button type="button" className="btn btn-primary" onClick={restore}>
-              Pulihkan
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={restore}>
+              {busy ? 'Memulihkan…' : 'Pulihkan'}
             </button>
           </div>
         </div>

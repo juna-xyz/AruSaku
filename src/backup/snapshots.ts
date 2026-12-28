@@ -44,11 +44,14 @@ export const deleteSnapshots = (ids: string[]) =>
   })
 
 const DAY = 86_400_000
+/** A moment in the future means the clock has since been set back; waiting for it would stop the copies. */
+const past = (moment: number, now: number) => (moment > now ? 0 : moment)
 
 /** At most one automatic snapshot a day, and only when something changed. Returns what it copied. */
 export async function autoSnapshot(now = Date.now()) {
-  const { lastChangeAt, lastSnapshotAt } = await getSettings()
-  if (lastChangeAt > lastSnapshotAt && now - lastSnapshotAt > DAY) return createSnapshot('Otomatis')
+  const settings = await getSettings()
+  const last = past(settings.lastSnapshotAt, now)
+  if (settings.lastChangeAt > last && now - last > DAY) return createSnapshot('Otomatis')
 }
 
 /** The same rhythm for a copy outside this storage, whatever other snapshots were made meanwhile. */
@@ -57,8 +60,9 @@ export async function dailyCopy(
   data?: Data,
   now = Date.now(),
 ): Promise<void> {
-  const { lastChangeAt, lastKeptAt } = await getSettings()
-  if (lastChangeAt <= lastKeptAt || now - lastKeptAt <= DAY) return
+  const settings = await getSettings()
+  const last = past(settings.lastKeptAt, now)
+  if (settings.lastChangeAt <= last || now - last <= DAY) return
   await write(await serializeBackup(data ?? (await readData())))
   await setSettings({ lastKeptAt: now })
 }

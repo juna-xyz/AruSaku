@@ -14,7 +14,7 @@ export function BackupStatusLine() {
   const status = backupStatus(settings)
   return (
     <Link to="/backup" className="flex min-h-11 items-center gap-2 text-sm">
-      <span className={`size-2.5 rounded-full ${LOOK[status].dot}`} aria-hidden />
+      <span className={`size-2.5 shrink-0 rounded-full ${LOOK[status].dot}`} aria-hidden />
       <span className="font-semibold">{LOOK[status].text}</span>
       {settings.lastBackupAt > 0 && (
         <span className="text-muted">· {formatDate(toISO(new Date(settings.lastBackupAt)))}</span>

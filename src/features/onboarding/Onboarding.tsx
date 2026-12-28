@@ -6,7 +6,7 @@ import { applyImport } from '../../backup/restore'
 import { storeSnapshot } from '../../backup/snapshots'
 import { db } from '../../db/db'
 import { setSettings } from '../../db/settings'
-import { NATIVE } from '../../lib/platform'
+import { IOS_TAB, NATIVE } from '../../lib/platform'
 import { native } from '../../native/bridge'
 import { Dialog } from '../../ui/Dialog'
 import { attempt } from '../../ui/feedback'
@@ -28,6 +28,12 @@ function WebWelcome() {
         atau berpindah perangkat dapat menyebabkan data tidak tersedia atau hilang. Lakukan backup secara
         berkala agar catatan keuanganmu tetap aman.
       </p>
+      {IOS_TAB && (
+        <p className="mt-2 font-semibold text-amber">
+          Di iPhone dan iPad, pasang dulu sebelum mencatat: Bagikan, lalu “Tambahkan ke Layar Utama”. Di tab
+          browser, data dihapus otomatis bila AruSaku tidak dibuka selama tujuh hari.
+        </p>
+      )}
       <div className="mt-4 grid gap-2">
         <button type="button" className="btn btn-primary" data-autofocus onClick={() => acknowledge()}>
           Saya Mengerti
@@ -47,15 +53,21 @@ function WebWelcome() {
 
 function AndroidWelcome() {
   const [kept, setKept] = useState<string>()
-  useEffect(() => {
-    void native.kept().then(({ data }) => setKept(data))
-  }, [])
+  // Leaving waits for this answer: a copy that is still being read must not be lost.
+  const [copy] = useState(() =>
+    native.kept().then(
+      ({ data }) => data,
+      () => undefined,
+    ),
+  )
+  useEffect(() => void copy.then(setKept), [copy])
   const recoverButton = useRef<HTMLButtonElement>(null)
   useEffect(() => recoverButton.current?.focus(), [kept])
 
   /** Starting without the copy must not lose it: the next daily copy takes its place. */
   const leave = async (next?: string) => {
-    if (kept) await attempt(async () => storeSnapshot(await parseBackup(kept), 'Salinan pemulihan'))
+    const data = await copy
+    if (data) await attempt(async () => storeSnapshot(await parseBackup(data), 'Salinan pemulihan'))
     await acknowledge(next)
   }
 
