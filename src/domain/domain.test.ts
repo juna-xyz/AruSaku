@@ -84,6 +84,7 @@ describe('untrusted input', () => {
     expect(escapeCell('\0=1+1')).toBe("'=1+1")
     expect(escapeCell(' =1+1')).toBe(" '=1+1")
     expect(escapeCell('\uff1d1+1')).toBe("'\uff1d1+1")
+    expect(escapeCell('\t- 1+1')).toBe("\t'- 1+1")
     expect(escapeCell('\tkopi')).toBe('\tkopi')
   })
 
