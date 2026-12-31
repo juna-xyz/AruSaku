@@ -136,10 +136,11 @@ function keepUsable(data: Data): Data {
 function mergeData(current: Data, incoming: Data, options: ImportOptions): Data {
   if (options.mode === 'replace') return keepUsable(incoming)
   const duplicates = lookalikes(current, incoming)
-  const now = Date.now()
-  // A change dated in the future was made while a clock was ahead; that alone does not make it the last one.
+  // A date more than a day ahead comes from a clock that was wrong and does not make a change the last one.
+  // Less than that is the ordinary difference between two devices.
+  const limit = Date.now() + 86_400_000
   const newer = (a: Row, b: Row) =>
-    (past(a.updatedAt, now) - past(b.updatedAt, now) || a.updatedAt - b.updatedAt) > 0
+    (past(a.updatedAt, limit) - past(b.updatedAt, limit) || a.updatedAt - b.updatedAt) > 0
   // A device with nothing recorded yet takes the preferences from the file.
   const fresh = [current.transactions, current.budgets, current.goals, current.recurring].every(
     (rows) => !rows.length,

@@ -127,6 +127,23 @@ describe('restore', () => {
     expect((await db.transactions.get('t1'))!.amount).toBe(75_000)
   })
 
+  it('takes the last change from a device whose clock is a little ahead', async () => {
+    const id = await addTransaction(expense())
+    const data = await readData()
+    const minute = Date.now() + 60_000
+    const file = {
+      ...data,
+      transactions: data.transactions.map((t) => ({
+        ...t,
+        amount: 99_000,
+        deletedAt: minute,
+        updatedAt: minute,
+      })),
+    }
+    await applyImport(file, merge)
+    expect(await db.transactions.get(id)).toMatchObject({ amount: 99_000, deletedAt: minute })
+  })
+
   it('rolls everything back when writing fails, keeping a snapshot', async () => {
     const data = await seeded()
     const fail = () => {
