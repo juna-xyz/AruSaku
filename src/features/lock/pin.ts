@@ -19,15 +19,17 @@ export async function setPin(pin: string) {
 
 export async function checkPin(pin: string, lock: Envelope, now = Date.now()) {
   // One transaction, so attempts from several tabs at the same moment all count.
-  await db.transaction('rw', db.settings, async () => {
+  const wait = await db.transaction('rw', db.settings, async () => {
     const { lockFails, lockFailedAt } = await getSettings()
-    // Never longer than the full wait, also when the clock has been set back.
-    const wait = Math.min(retryWait(lockFails), lockFailedAt + retryWait(lockFails) - now)
-    if (wait > 0)
-      throw new Error(`Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(wait / 1000)} detik.`)
+    // A moment in the future was noted while the clock was ahead. The wait starts over now, or it would
+    // turn away the right PIN until that day.
+    const since = Math.min(lockFailedAt, now)
+    const left = since + retryWait(lockFails) - now
     // Counted before checking, so closing the app halfway does not give a free attempt.
-    await setSettings({ lockFails: lockFails + 1, lockFailedAt: now })
+    await setSettings(left > 0 ? { lockFailedAt: since } : { lockFails: lockFails + 1, lockFailedAt: now })
+    return left
   })
+  if (wait > 0) throw new Error(`Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(wait / 1000)} detik.`)
   try {
     await decryptEnvelope(lock, pin)
   } catch {
