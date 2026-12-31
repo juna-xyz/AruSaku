@@ -10,8 +10,16 @@ properties="$dir/signing.properties"
 keytool="${JAVA_HOME:-$HOME/Android/jdk}/bin/keytool"
 [ -x "$keytool" ] || keytool=keytool
 
+certificate="${ARUSAKU_CERTIFICATE:-$(dirname "$0")/../android/release-certificate.sha256}"
+
 if [ -e "$key" ] || [ -e "$properties" ]; then
   echo "Kunci sudah ada di $dir. Tidak ada yang diubah." >&2
+  exit 1
+fi
+# Phones refuse an update signed with another key, and uninstalling erases the records.
+if [ -s "$certificate" ]; then
+  echo "AruSaku sudah dirilis dengan kunci lain ($certificate)." >&2
+  echo "Pulihkan salinan kunci itu ke $dir. Kunci baru tidak bisa memperbarui aplikasi yang sudah terpasang." >&2
   exit 1
 fi
 
@@ -29,7 +37,7 @@ printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=arusaku\n' "$(basename "$key")"
 # Public. The release script refuses anything signed with another key.
 fingerprint="$("$keytool" -J-Duser.language=en -list -v -keystore "$key" -alias arusaku -storepass:env KEY_PASSWORD |
   sed -n 's/^.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')"
-echo "$fingerprint" >"${ARUSAKU_CERTIFICATE:-$(dirname "$0")/../android/release-certificate.sha256}"
+echo "$fingerprint" >"$certificate"
 
 echo "Kunci dibuat di $dir"
 echo "Sidik jari SHA-256: $fingerprint"

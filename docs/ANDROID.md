@@ -57,7 +57,8 @@ bash scripts/android-keystore.sh
 
 Skrip membuat `~/.config/arusaku/arusaku-release.p12` dan `signing.properties`, serta menolak bila sudah ada. Sidik
 jari sertifikatnya, yang boleh publik, ditulis ke `android/release-certificate.sha256`; skrip rilis menolak APK dan AAB
-dengan kunci lain.
+dengan kunci lain. Selama sidik jari itu ada, skrip juga menolak membuat kunci baru: di komputer lain, pulihkan
+salinannya. (Fork dengan ID aplikasi sendiri menghapus file itu lebih dulu.)
 **Simpan salinan keduanya di tempat lain.** Tanpa kunci itu, aplikasi yang sudah terpasang tidak bisa
 diperbarui lagi. `ARUSAKU_SIGNING` menunjuk `signing.properties` di lokasi lain.
 
