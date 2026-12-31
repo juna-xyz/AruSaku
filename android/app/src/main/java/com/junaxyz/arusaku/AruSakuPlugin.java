@@ -11,6 +11,7 @@ import android.os.Build;
 import android.provider.DocumentsContract;
 import android.util.AtomicFile;
 import android.util.Base64;
+import android.view.Display;
 import android.view.HapticFeedbackConstants;
 import android.view.WindowManager;
 import androidx.activity.result.ActivityResult;
@@ -55,7 +56,10 @@ public class AruSakuPlugin extends Plugin {
     public void authenticate(PluginCall call) {
         KeyguardManager keyguard = getContext().getSystemService(KeyguardManager.class);
         if (!keyguard.isDeviceSecure()) {
-            resolve(call, "unavailable");
+            // Since Android 13 every phone reads as not secure while the app is streamed to another device.
+            // Only on the phone's own screen does it mean that the owner has removed the screen lock.
+            int display = ContextCompat.getDisplayOrDefault(getActivity()).getDisplayId();
+            resolve(call, display == Display.DEFAULT_DISPLAY ? "unavailable" : "cancelled");
             return;
         }
         BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
@@ -132,11 +136,11 @@ public class AruSakuPlugin extends Plugin {
         Uri target = result.getData() == null ? null : result.getData().getData();
         File file = new File(outgoing(), call.getString("name", ""));
         if (result.getResultCode() != Activity.RESULT_OK || target == null) {
-            clear(outgoing());
             call.resolve(new JSObject().put("saved", false));
             return;
         }
-        // Where the user saves may be a cloud folder, so this can take a while.
+        // Where the user saves may be a cloud folder, so this can take a while. By the end another file may
+        // be waiting in the same place, so removing this one is left to the next file or the next start.
         new Thread(() -> {
             ContentResolver resolver = getContext().getContentResolver();
             boolean opened = false;
@@ -150,11 +154,9 @@ public class AruSakuPlugin extends Plugin {
             } catch (Exception error) {
                 // Never opened means never touched: it may be an older backup that is still good.
                 if (opened) removeIncomplete(resolver, target);
-                clear(outgoing());
                 call.reject("File tidak bisa disimpan di sana. Pilih tempat lain.", error);
                 return;
             }
-            clear(outgoing());
             call.resolve(new JSObject().put("saved", true));
         }).start();
     }
@@ -224,6 +226,7 @@ public class AruSakuPlugin extends Plugin {
     @PluginMethod
     public void forget(PluginCall call) {
         recovery().delete();
+        clear(outgoing());
         call.resolve();
     }
 
