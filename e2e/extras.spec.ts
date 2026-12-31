@@ -84,6 +84,32 @@ test('the daily allowance counts today and can be turned off', async ({ page }) 
   await expect(page.getByText(/Jatah hari ini/)).toHaveCount(0)
 })
 
+test('a schedule is not saved without the end date that was only half typed', async ({ page }, {
+  project,
+}) => {
+  test.skip(project.name !== 'mobile', 'Other browsers fill in a date differently')
+  await open(page)
+  await page.getByRole('button', { name: 'Tambah', exact: true }).click()
+  await form(page).getByLabel('Nominal', { exact: true }).fill('50000')
+  await form(page).getByLabel('Ulangi').selectOption('monthly')
+  await form(page)
+    .getByRole('button', { name: /simpan/i })
+    .click()
+  await expect(form(page)).toBeHidden()
+
+  await page.goto('/berulang')
+  await page.getByRole('button', { name: 'Ubah' }).click()
+  const end = page.getByLabel('Berakhir (opsional)')
+  await end.focus()
+  await page.keyboard.type('0131')
+  await page.getByRole('button', { name: 'Simpan jadwal' }).click()
+  // The browser points at the unfinished field instead of saving.
+  await expect(end).toBeFocused()
+  await end.fill('2099-01-31')
+  await page.getByRole('button', { name: 'Simpan jadwal' }).click()
+  await expect(page.getByText('Jadwal diperbarui')).toBeVisible()
+})
+
 test('checking a file changes nothing and recognises a complete backup', async ({ page }) => {
   const file = syntheticBackup(40)
   await open(page, '/backup')

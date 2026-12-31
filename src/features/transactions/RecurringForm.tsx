@@ -42,7 +42,7 @@ export function RecurringForm({ rule, onClose }: { rule: Recurring; onClose: () 
 
   return (
     <Dialog title="Ubah jadwal" onClose={onClose}>
-      <form onSubmit={submit} className="space-y-3" noValidate>
+      <form onSubmit={submit} className="space-y-3">
         <p className="text-sm text-muted">Transaksi yang sudah tercatat tidak ikut berubah.</p>
         <AmountInput value={amount} onChange={setAmount} />
         {rule.type !== 'transfer' && (
