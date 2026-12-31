@@ -45,7 +45,7 @@ export const deleteSnapshots = (ids: string[]) =>
 
 const DAY = 86_400_000
 /** A moment in the future means the clock has since been set back; waiting for it would stop the copies. */
-const past = (moment: number, now: number) => (moment > now ? 0 : moment)
+export const past = (moment: number, now: number) => (moment > now ? 0 : moment)
 
 /** At most one automatic snapshot a day, and only when something changed. Returns what it copied. */
 export async function autoSnapshot(now = Date.now()) {

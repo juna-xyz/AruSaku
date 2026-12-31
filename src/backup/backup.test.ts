@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db, newestFirst } from '../db/db'
-import { readData } from '../db/data'
+import { readData, type Data } from '../db/data'
 import {
   addTransaction,
   deleteTransaction,
@@ -10,10 +10,12 @@ import {
   saveGoal,
   saveWallet,
   setWalletArchived,
+  updateTransaction,
   type TxInput,
 } from '../db/ops'
 import { getSettings, setSettings } from '../db/settings'
 import { walletBalances } from '../domain/finance'
+import { addDays, todayISO } from '../lib/date'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
 import { rescueBackup } from './rescue'
 import { applyImport, previewImport } from './restore'
@@ -115,6 +117,16 @@ describe('restore', () => {
     expect((await db.transactions.get('t1'))!.amount).toBe(99)
   })
 
+  it('keeps an edit when the file it once came from is merged again, although its clock was ahead', async () => {
+    const data = await seeded()
+    const file = structuredClone(data)
+    file.transactions[0] = { ...file.transactions[0]!, amount: 99, updatedAt: Date.now() + 365 * 86_400_000 }
+    await applyImport(file, replace)
+    await updateTransaction('t1', expense({ amount: 75_000 }))
+    await applyImport(file, merge)
+    expect((await db.transactions.get('t1'))!.amount).toBe(75_000)
+  })
+
   it('rolls everything back when writing fails, keeping a snapshot', async () => {
     const data = await seeded()
     const fail = () => {
@@ -159,14 +171,34 @@ describe('hostile files', () => {
       amount: 999_999_999_999,
     }))
     await expect(parsed({ ...data, transactions: huge })).rejects.toThrow('batas')
+    const budgets = Array.from({ length: 2300 }, (_, i) => {
+      const periodKey = `${2000 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`
+      return { ...budget, id: `cat-makanan:${periodKey}`, periodKey, amount: 999_999_999_999 }
+    })
+    await expect(parsed({ ...data, budgets })).rejects.toThrow('batas')
   })
 
-  it('pauses schedules whose backlog would flood the ledger, and counts it in the preview', async () => {
+  it('pauses schedules that would flood the ledger, now or once they start', async () => {
     const data = await seeded()
-    const flood = { ...data, recurring: [daily('1990-01-01')] }
-    expect(previewImport(data, flood).backlog).toBeGreaterThan(5000)
-    await applyImport(flood, replace)
-    expect((await db.recurring.get('evil'))!.active).toBe(false)
+    const soon = addDays(todayISO(), 3)
+    const many = (count: number, start: string, amount = 1) =>
+      Array.from({ length: count }, (_, i) => ({ ...daily(start), id: `r${i}`, amount }))
+    const paused = async (recurring: Data['recurring']) => {
+      const file = { ...data, recurring }
+      const announced = previewImport(data, file).paused
+      await applyImport(file, replace)
+      expect((await db.recurring.toArray()).every((r) => r.active !== announced)).toBe(true)
+      return announced
+    }
+    expect(await paused([daily('1990-01-01')])).toBe(true)
+    expect(await paused(many(200, soon))).toBe(true)
+    // Few entries, but more money than can be added up.
+    expect(await paused(many(7, soon, 999_999_999_999))).toBe(true)
+    expect(await paused(many(1, '2020-01-01', 999_999_999_999))).toBe(true)
+    // A year of catching up on ten daily habits is still ordinary use.
+    const lastYear = many(10, addDays(todayISO(), -365), 50_000)
+    expect(previewImport(data, { ...data, recurring: lastYear }).backlog).toBe(3660)
+    expect(await paused(lastYear)).toBe(false)
   })
 
   it('cannot shrink the number of snapshots kept on this device', async () => {

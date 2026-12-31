@@ -6,11 +6,11 @@ import { setSettings } from '../db/settings'
 import { todayISO } from '../lib/date'
 import { sum } from '../lib/money'
 import { walletBalances } from '../domain/finance'
-import { countDue } from '../domain/planning'
-import type { Transaction } from '../domain/types'
+import { countDue, dueOccurrences } from '../domain/planning'
+import type { Frequency, Transaction } from '../domain/types'
 import { TABLES } from '../domain/validate'
-import { checkConsistency } from './format'
-import { createSnapshot } from './snapshots'
+import { checkConsistency, MAX_TOTAL } from './format'
+import { createSnapshot, past } from './snapshots'
 
 export interface ImportOptions {
   mode: 'merge' | 'replace'
@@ -47,13 +47,31 @@ function lookalikes(current: Data, incoming: Data) {
   )
 }
 
-/** Beyond this, schedules from a file arrive paused instead of filling the ledger on the next open. */
-export const BACKLOG_LIMIT = 5000
+const AT_ONCE = 5_000
+const PER_YEAR: Record<Frequency, number> = { daily: 366, weekly: 53, monthly: 12, yearly: 1 }
 
-const backlog = (data: Data, today: string) => countDue(data.recurring, today, BACKLOG_LIMIT + 1)
+/**
+ * Schedules from a file arrive paused when they would record more than anyone means to: all at once, or
+ * within a year of starting, because a file can also set thousands of them to start next week.
+ */
+function floods({ recurring }: Data, today: string) {
+  let atOnce = 0
+  let inYear = 0
+  let money = 0
+  for (const rule of recurring) {
+    if (!rule.active) continue
+    const due = dueOccurrences(rule, today, AT_ONCE + 1).length
+    const later = PER_YEAR[rule.frequency]
+    atOnce += due
+    inYear += later
+    money += (due + later) * rule.amount
+    if (atOnce > AT_ONCE || inYear > 50_000 || money > MAX_TOTAL) return true
+  }
+  return false
+}
 
 const withoutFlood = (data: Data): Data =>
-  backlog(data, todayISO()) > BACKLOG_LIMIT
+  floods(data, todayISO())
     ? { ...data, recurring: data.recurring.map((r) => ({ ...r, active: false })) }
     : data
 
@@ -88,7 +106,8 @@ export function previewImport(current: Data, incoming: Data, today = todayISO())
         incoming.transactions.filter((t) => !t.deletedAt),
       ).values(),
     ),
-    backlog: backlog(incoming, today),
+    backlog: countDue(incoming.recurring, today, AT_ONCE),
+    paused: floods(incoming, today),
     lookalikes: lookalikes(current, incoming).size,
     from: dates[0],
     to: dates.at(-1),
@@ -117,6 +136,10 @@ function keepUsable(data: Data): Data {
 function mergeData(current: Data, incoming: Data, options: ImportOptions): Data {
   if (options.mode === 'replace') return keepUsable(incoming)
   const duplicates = lookalikes(current, incoming)
+  const now = Date.now()
+  // A change dated in the future was made while a clock was ahead; that alone does not make it the last one.
+  const newer = (a: Row, b: Row) =>
+    (past(a.updatedAt, now) - past(b.updatedAt, now) || a.updatedAt - b.updatedAt) > 0
   // A device with nothing recorded yet takes the preferences from the file.
   const fresh = [current.transactions, current.budgets, current.goals, current.recurring].every(
     (rows) => !rows.length,
@@ -131,10 +154,7 @@ function mergeData(current: Data, incoming: Data, options: ImportOptions): Data 
         const repeated = table === 'transactions' && duplicates.has(row.id)
         if (repeated && (options.skipLookalikes || (row as Transaction).occurrenceKey)) continue
         merged.set(row.id, row)
-      } else if (
-        options.conflict === 'file' ||
-        (options.conflict === 'newer' && row.updatedAt > local.updatedAt)
-      ) {
+      } else if (options.conflict === 'file' || (options.conflict === 'newer' && newer(row, local))) {
         merged.set(row.id, row)
       }
     }
