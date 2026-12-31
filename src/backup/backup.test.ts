@@ -14,7 +14,7 @@ import { getSettings, setSettings } from '../db/settings'
 import { walletBalances } from '../domain/finance'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
 import { rescueBackup } from './rescue'
-import { applyImport, previewImport } from './restore'
+import { applyImport, previewImport, resetAll } from './restore'
 import { autoSnapshot, createSnapshot, restoreSnapshot, dailyCopy, storeSnapshot } from './snapshots'
 import { backupStatus, shouldRemind } from './status'
 
@@ -272,6 +272,25 @@ describe('snapshots and status', () => {
     await dailyCopy(async () => void written++)
     expect(await autoSnapshot()).toBeDefined()
     expect(written).toBe(1)
+  })
+
+  it('does not lose new copies to older ones that a wrong clock dated in the future', async () => {
+    const data = await seeded()
+    const ahead = Date.now() + 365 * 86_400_000
+    for (let i = 0; i < 5; i++) await storeSnapshot(data, `ahead ${i}`, ahead + i)
+    await resetAll(false)
+    await createSnapshot('Manual')
+    const kept = await db.snapshots.toArray()
+    const erased = kept.find((s) => s.reason === 'Sebelum hapus semua data')
+    expect(kept.map((s) => s.reason).sort()).toEqual([
+      'Manual',
+      'Sebelum hapus semua data',
+      'ahead 2',
+      'ahead 3',
+      'ahead 4',
+    ])
+    await restoreSnapshot(erased!.id)
+    expect((await readData()).transactions).toEqual(data.transactions)
   })
 
   it('keeps a daily copy elsewhere, also when snapshots are made by hand', async () => {
