@@ -21,7 +21,7 @@ function Status() {
   const { lastBackupAt, lastChangeAt } = useSettings()
   const status = backupStatus({ lastBackupAt, lastChangeAt })
   const date = formatDate(toISO(new Date(lastBackupAt)))
-  const pending = lastChangeAt > lastBackupAt
+  const pending = status === 'stale' || lastChangeAt > lastBackupAt
   return (
     <section className="panel" aria-labelledby="backup-status">
       <h2 id="backup-status" className="flex items-center gap-2">

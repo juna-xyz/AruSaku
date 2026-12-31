@@ -80,6 +80,13 @@ export const change = (current: number, previous: number) =>
 export const savingsRate = (income: number, expense: number) =>
   income > 0 ? (income - expense) / income : null
 
+/**
+ * What has happened in a period that is still running. Entries dated ahead have no counterpart in the days
+ * it is compared with or averaged over.
+ */
+export const upTo = <T extends { date: ISODate }>(txs: T[], range: Range, today: ISODate) =>
+  today < range.start ? txs : txs.filter((t) => t.date <= today)
+
 /** Average spend per day, counting only days that have already happened. */
 export function averageDaily(expense: number, range: Range, today: ISODate) {
   const end = today < range.end ? today : range.end

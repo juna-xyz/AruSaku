@@ -7,6 +7,8 @@ import { formatDigits, formatIDR, parseDigits } from '../lib/money'
 import { Link } from '../app/router'
 import { COLORS, ICONS } from './icons'
 
+export const HIDDEN = 'Rp ••••••'
+
 /** Every amount on screen goes through here so "hide balance" covers all of them. */
 export function Money({
   value,
@@ -24,7 +26,7 @@ export function Money({
   if (hideBalance)
     return (
       <span className={`amount ${className}`}>
-        <span aria-hidden>Rp ••••••</span>
+        <span aria-hidden>{HIDDEN}</span>
         <span className="sr-only">Nominal disembunyikan</span>
       </span>
     )

@@ -27,8 +27,10 @@ function BudgetForm({
   onClose: () => void
 }) {
   const [amount, setAmount] = useState(target.limit)
+  // The page behind the form moves on at midnight.
+  const [month] = useState(periodKey)
   const save = async (value: number) => {
-    if (await attempt(() => setBudget(target.id, periodKey, value), 'Anggaran disimpan')) onClose()
+    if (await attempt(() => setBudget(target.id, month, value), 'Anggaran disimpan')) onClose()
   }
   return (
     <Dialog title={`Anggaran ${target.name}`} onClose={onClose}>

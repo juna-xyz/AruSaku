@@ -17,6 +17,7 @@ import {
   savingsRate,
   summarize,
   trend,
+  upTo,
   walletBalances,
   wholePercent,
 } from './finance'
@@ -172,6 +173,12 @@ describe('finance', () => {
     expect(buckets).toHaveLength(12)
     expect(sum(buckets.map((b) => b.expense))).toBe(25_000)
     expect(trend(txs, rangeFor('week', '2026-03-10'))).toHaveLength(7)
+  })
+  it('leaves what is dated ahead out of the period so far', () => {
+    const march = { start: '2026-03-01', end: '2026-03-31' }
+    const bills = [tx({ date: '2026-03-03', amount: 1 }), tx({ date: '2026-03-31', amount: 30 })]
+    const spent = (today: string) => summarize(upTo(bills, march, today)).expense
+    expect(['2026-02-28', '2026-03-05', '2026-04-01'].map(spent)).toEqual([31, 1, 31])
   })
   it('handles zero income and empty periods', () => {
     expect(savingsRate(0, 100)).toBeNull()

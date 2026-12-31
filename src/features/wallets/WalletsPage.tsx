@@ -162,7 +162,7 @@ export default function WalletsPage() {
             Saldo awal <Money value={selected.openingBalance} />
           </p>
           <div className="pair">
-            <Link to={`/transaksi?dompet=${selected.id}`} className="btn btn-primary">
+            <Link to={`/transaksi?dompet=${encodeURIComponent(selected.id)}`} className="btn btn-primary">
               Riwayat
             </Link>
             <button

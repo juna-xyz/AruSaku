@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLookup, useFlows, useSettings } from '../../db/hooks'
-import { averageDaily, byCategory, change, savingsRate, summarize, trend } from '../../domain/finance'
+import { averageDaily, byCategory, change, savingsRate, summarize, trend, upTo } from '../../domain/finance'
 import {
   addDays,
   addMonths,
@@ -29,7 +29,8 @@ const UNITS = [
 const percent = (value: number | null) => (value === null ? '–' : `${Math.round(value * 100)}%`)
 
 function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
-  const previous = comparisonRange(range, unit, todayISO())
+  const today = todayISO()
+  const previous = comparisonRange(range, unit, today)
   const txs = useFlows(previous.start, range.end)
   const { categories } = useLookup()
   if (!txs) return <p className="py-8 text-center text-muted">Memuat…</p>
@@ -37,6 +38,7 @@ function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
   const current = txs.filter((t) => t.date >= range.start)
   const totals = summarize(current)
   const before = summarize(txs.filter((t) => t.date <= previous.end))
+  const soFar = summarize(upTo(current, range, today))
   if (!totals.income && !totals.expense)
     return <Empty title="Belum ada data" body="Tidak ada pemasukan atau pengeluaran pada periode ini." />
 
@@ -46,7 +48,7 @@ function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
       label: categories.get(c.categoryId)?.name ?? 'Tanpa kategori',
       color: categories.get(c.categoryId)?.color ?? '#6b6f6c',
       value: c.total,
-      href: `/transaksi?kategori=${c.categoryId}&dari=${range.start}&sampai=${range.end}`,
+      href: `/transaksi?kategori=${encodeURIComponent(c.categoryId)}&dari=${range.start}&sampai=${range.end}`,
     }))
   const delta = (value: number | null) =>
     value === null
@@ -55,14 +57,10 @@ function Summary({ range, unit }: { range: Range; unit: PeriodUnit }) {
         ? 'tetap'
         : `${value > 0 ? 'naik' : 'turun'} ${percent(Math.abs(value))}`
   const rows = [
-    ['Pemasukan', <Money key="v" value={totals.income} />, delta(change(totals.income, before.income))],
-    ['Pengeluaran', <Money key="v" value={totals.expense} />, delta(change(totals.expense, before.expense))],
-    ['Arus kas bersih', <Money key="v" value={totals.net} sign />, delta(change(totals.net, before.net))],
-    [
-      'Rata-rata pengeluaran harian',
-      <Money key="v" value={averageDaily(totals.expense, range, todayISO())} />,
-      '',
-    ],
+    ['Pemasukan', <Money key="v" value={totals.income} />, delta(change(soFar.income, before.income))],
+    ['Pengeluaran', <Money key="v" value={totals.expense} />, delta(change(soFar.expense, before.expense))],
+    ['Arus kas bersih', <Money key="v" value={totals.net} sign />, delta(change(soFar.net, before.net))],
+    ['Rata-rata pengeluaran harian', <Money key="v" value={averageDaily(soFar.expense, range, today)} />, ''],
     ['Rasio tabungan', percent(savingsRate(totals.income, totals.expense)), 'sisa dari pemasukan'],
   ] as const
 

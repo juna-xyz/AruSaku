@@ -6,13 +6,13 @@ import { AndroidPromo } from '../android/AndroidPromo'
 import { shouldRemind } from '../../backup/status'
 import { db } from '../../db/db'
 import { useAll, useBalances, useLookup, useFlows, useSettings } from '../../db/hooks'
-import { byCategory, change, summarize, trend, wholePercent } from '../../domain/finance'
+import { byCategory, change, summarize, trend, upTo, wholePercent } from '../../domain/finance'
 import { budgetProgress, dailyAllowance, effectiveBudgets, goalSaved, OVERALL } from '../../domain/planning'
 import type { Budget, Goal, GoalEntry } from '../../domain/types'
 import { addMonths, comparisonRange, formatDate, formatRange, monthPeriod, todayISO } from '../../lib/date'
 import { formatIDR, sum } from '../../lib/money'
 import { OLD_SITE, SITE, TEXT_ZOOM } from '../../lib/platform'
-import { Empty, Money, Progress, Stepper } from '../../ui/bits'
+import { Empty, HIDDEN, Money, Progress, Stepper } from '../../ui/bits'
 import { FlowBar, TrendChart } from '../../ui/charts'
 import { saveSettings } from '../../ui/feedback'
 import { BackupStatusLine } from '../backup/BackupStatusLine'
@@ -61,7 +61,9 @@ export default function Dashboard() {
   const inPeriod = history.filter((t) => t.date >= period.start)
   const totals = summarize(inPeriod)
   const before = summarize(history.filter((t) => t.date >= previousStart && t.date <= previousEnd))
+  const soFar = summarize(upTo(inPeriod, period, today))
   const total = sum(balances.values())
+  const shown = settings.hideBalance ? HIDDEN : formatIDR(total)
   const activeGoals = goals.filter((g) => !g.archived)
   const allocated = sum(activeGoals.map((g) => goalSaved(entries, g.id)))
 
@@ -82,7 +84,7 @@ export default function Dashboard() {
     label: categories.get(c.categoryId)?.name ?? 'Tanpa kategori',
     color: categories.get(c.categoryId)?.color ?? '#6b6f6c',
     value: c.total,
-    href: `/transaksi?kategori=${c.categoryId}&dari=${period.start}&sampai=${period.end}`,
+    href: `/transaksi?kategori=${encodeURIComponent(c.categoryId)}&dari=${period.start}&sampai=${period.end}`,
   }))
   const months = trend(history, { start: addMonths(period.start, -5), end: period.end })
 
@@ -154,8 +156,9 @@ export default function Dashboard() {
               </button>
             </div>
             <div className="@container">
-              {/* Sized from the text length so even the largest balance stays on one line. */}
-              <p style={{ fontSize: `min(2.5rem, ${165 / formatIDR(total).length / TEXT_ZOOM}cqi)` }}>
+              {/* Sized from the text length so even the largest balance stays on one line. The hidden one
+                  has a length of its own, or its size would still tell millions from billions. */}
+              <p style={{ fontSize: `min(2.5rem, ${165 / shown.length / TEXT_ZOOM}cqi)` }}>
                 <Money value={total} className="block leading-tight tracking-tight" />
               </p>
             </div>
@@ -168,9 +171,9 @@ export default function Dashboard() {
             <dl className="mt-3 flex flex-col gap-x-4 gap-y-1 border-t border-line pt-3 min-[360px]:flex-row min-[360px]:flex-wrap">
               {(
                 [
-                  ['Pemasukan', totals.income, change(totals.income, before.income), true],
-                  ['Pengeluaran', totals.expense, change(totals.expense, before.expense), false],
-                  ['Arus kas', totals.net, change(totals.net, before.net), true],
+                  ['Pemasukan', totals.income, change(soFar.income, before.income), true],
+                  ['Pengeluaran', totals.expense, change(soFar.expense, before.expense), false],
+                  ['Arus kas', totals.net, change(soFar.net, before.net), true],
                 ] as const
               ).map(([label, value, delta, goodWhenUp]) => (
                 <div
