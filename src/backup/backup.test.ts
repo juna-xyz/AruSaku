@@ -18,7 +18,7 @@ import { walletBalances } from '../domain/finance'
 import { addDays, todayISO } from '../lib/date'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
 import { rescueBackup } from './rescue'
-import { applyImport, previewImport } from './restore'
+import { applyImport, previewImport, resetAll } from './restore'
 import { autoSnapshot, createSnapshot, restoreSnapshot, dailyCopy, storeSnapshot } from './snapshots'
 import { backupStatus, shouldRemind } from './status'
 
@@ -342,6 +342,14 @@ describe('snapshots and status', () => {
 
     await storeSnapshot(await parseBackup(written[0]!), 'Salinan pemulihan')
     expect((await db.snapshots.toArray()).map((s) => s.reason)).toContain('Salinan pemulihan')
+  })
+
+  it('does not call the first record after a reset a week old', async () => {
+    await seeded()
+    await resetAll(false)
+    await addTransaction(expense())
+    expect(shouldRemind(await getSettings())).toBe(false)
+    expect(shouldRemind(await getSettings(), Date.now() + 8 * 86_400_000)).toBe(true)
   })
 
   it('reports backup freshness and reminds weekly only with unsaved changes', () => {
