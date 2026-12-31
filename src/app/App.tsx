@@ -214,11 +214,12 @@ export default function App() {
   const hasLock = !!settings?.lock
   const locked = hasLock && lock !== 'open'
   useAutoLock(hasLock && !locked, settings?.lockAfter ?? 1)
-  // Open while there is no lock, so one that another tab sets does not discard what is being typed here.
-  const unlocked = !!settings && !hasLock
+  // Shown before there was a lock: one set in another tab then hides this tab at once, but as it is, so
+  // nothing being typed is lost. The tab that sets it stays open (see LockSettings).
+  const shown = !!settings && !hasLock
   useEffect(() => {
-    if (unlocked) lockStore.set('open')
-  }, [unlocked])
+    if (shown) lockStore.set('locked')
+  }, [shown])
 
   useEffect(() => {
     // Another tab still holds the previous version open; the upgrade continues once it is closed.

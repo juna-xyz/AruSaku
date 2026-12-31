@@ -121,21 +121,23 @@ test('a dialog that opens behind the lock does not take its place', async ({ pag
   await expect(lock).toBeHidden()
 })
 
-test('a lock set in another tab keeps what is being typed in this one', async ({ page, context }) => {
+test('a lock set in another tab hides this one at once and keeps what is being typed', async ({
+  page,
+  context,
+}) => {
   await open(page)
   const other = await context.newPage()
   await other.goto('/tambah')
   const amount = other.getByLabel('Nominal', { exact: true })
   await amount.fill('48500')
+  // Browsers slow down a tab in the background.
+  await page.bringToFront()
   await turnOn(page)
-  await page.getByLabel('Kunci otomatis').selectOption('0')
+  await expect(lockScreen(page)).toBeHidden()
   const lock = lockScreen(other)
-  // The other tab hears of the new settings a moment later.
-  await expect(async () => {
-    await setHidden(other, true)
-    await setHidden(other, false)
-    await expect(lock).toBeVisible({ timeout: 300 })
-  }).toPass()
+  await expect(lock).toBeVisible()
+  await expect(amount).toBeHidden()
+  await other.bringToFront()
   await lock.getByLabel('PIN').fill(PIN)
   await lock.getByRole('button', { name: 'Buka kunci' }).click()
   await expect(lock).toBeHidden()
