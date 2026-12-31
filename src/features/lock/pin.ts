@@ -2,6 +2,7 @@
  * The web lock's PIN. Only an encrypted marker is stored: the right PIN is the one that decrypts it.
  */
 import { decryptEnvelope, encryptText, type Envelope } from '../../backup/crypto'
+import { db } from '../../db/db'
 import { getSettings, setSettings } from '../../db/settings'
 
 const FREE_ATTEMPTS = 5
@@ -17,12 +18,16 @@ export async function setPin(pin: string) {
 }
 
 export async function checkPin(pin: string, lock: Envelope, now = Date.now()) {
-  const { lockFails, lockFailedAt } = await getSettings()
-  // Never longer than the full wait, also when the clock has been set back.
-  const wait = Math.min(retryWait(lockFails), lockFailedAt + retryWait(lockFails) - now)
-  if (wait > 0) throw new Error(`Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(wait / 1000)} detik.`)
-  // Counted before checking, so closing the app halfway does not give a free attempt.
-  await setSettings({ lockFails: lockFails + 1, lockFailedAt: now })
+  // One transaction, so attempts from several tabs at the same moment all count.
+  await db.transaction('rw', db.settings, async () => {
+    const { lockFails, lockFailedAt } = await getSettings()
+    // Never longer than the full wait, also when the clock has been set back.
+    const wait = Math.min(retryWait(lockFails), lockFailedAt + retryWait(lockFails) - now)
+    if (wait > 0)
+      throw new Error(`Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(wait / 1000)} detik.`)
+    // Counted before checking, so closing the app halfway does not give a free attempt.
+    await setSettings({ lockFails: lockFails + 1, lockFailedAt: now })
+  })
   try {
     await decryptEnvelope(lock, pin)
   } catch {
