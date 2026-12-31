@@ -52,6 +52,6 @@ Produksi: <https://arusaku-app.vercel.app> (project Vercel `arusaku`; semula `ar
 
 - [x] 1. Audit kode, dependency, rantai rilis, dan produksi, dengan empat audit independen (subagent)
 - [x] 2. Perbaikan (lihat `CHANGELOG.md`), dengan test yang gagal di kode lama untuk yang bisa diuji otomatis
-- [ ] 3. PR, CI, merge, verifikasi `main`
-- [ ] 4. Deploy Vercel, verifikasi produksi, samakan `dev`
+- [x] 3. PR, CI, merge, verifikasi `main`
+- [x] 4. Deploy Vercel, verifikasi produksi, samakan `dev`
 - [ ] 5. APK bertanda tangan dengan perbaikan Android, GitHub Release, `release.json`
