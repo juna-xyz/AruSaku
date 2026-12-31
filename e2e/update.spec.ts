@@ -54,6 +54,19 @@ test('being ready for offline use does not hide the answer to an action', async 
   await expect(undo).toBeVisible()
 })
 
+test('a first visit can take an update as well', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  // Never reloaded, so no service worker controls this page and none will announce its successor.
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(false)
+  await appendFile(join(dir, 'dist', 'sw.js'), '\n// a release during the first visit')
+  await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update())
+  const apply = page.getByRole('button', { name: 'Muat ulang' })
+  await Promise.all([page.waitForEvent('load'), apply.click()])
+  await expect(page.getByRole('heading', { name: 'Beranda' })).toBeVisible()
+  await expect(apply).toBeHidden()
+})
+
 test('announces a new version and keeps the data after updating', async ({ page, context }) => {
   await open(page)
   await addTransaction(page, { amount: '15000', category: 'Makanan', note: 'sebelum update' })
