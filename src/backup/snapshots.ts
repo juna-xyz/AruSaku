@@ -1,11 +1,8 @@
 /** Rotating local recovery copies. They live in the same browser storage as the data itself. */
-import { db, type Snapshot } from '../db/db'
+import { db, newestFirst } from '../db/db'
 import { readData, writeData, type Data } from '../db/data'
 import { getSettings, setSettings } from '../db/settings'
 import { serializeBackup, validateData } from './format'
-
-/** A moment in the future means the clock has since been set back; waiting for it would stop the copies. */
-const past = (moment: number, now: number) => (moment > now ? 0 : moment)
 
 /**
  * On its own, a snapshot only locks the snapshot tables, so the app stays usable while it is written.
@@ -24,21 +21,18 @@ export async function storeSnapshot(data: Data, reason: string, now = Date.now()
   const payload = JSON.stringify(data)
   await db.transaction('rw', db.snapshots, db.snapshotData, db.settings, async () => {
     const { snapshotLimit } = await getSettings()
+    const others = newestFirst(await db.snapshots.toArray())
     const id = crypto.randomUUID()
     await db.snapshots.add({
       id,
+      seq: (others[0]?.seq ?? 0) + 1,
       createdAt: now,
       reason,
       size: payload.length,
       transactions: data.transactions.length,
     })
     await db.snapshotData.add({ id, payload })
-    // Copies dated in the future go first. By date alone they would stay for good and push out every
-    // later copy, starting with the one just made.
-    const date = (s: Snapshot) => past(s.createdAt, Date.now())
-    const all = await db.snapshots.orderBy('createdAt').reverse().toArray()
-    all.sort((a, b) => date(b) - date(a))
-    await deleteSnapshots(all.slice(snapshotLimit).map((s) => s.id))
+    await deleteSnapshots(others.slice(snapshotLimit - 1).map((s) => s.id))
     await setSettings({ lastSnapshotAt: now })
   })
 }
@@ -50,6 +44,8 @@ export const deleteSnapshots = (ids: string[]) =>
   })
 
 const DAY = 86_400_000
+/** A moment in the future means the clock has since been set back; waiting for it would stop the copies. */
+const past = (moment: number, now: number) => (moment > now ? 0 : moment)
 
 /** At most one automatic snapshot a day, and only when something changed. Returns what it copied. */
 export async function autoSnapshot(now = Date.now()) {

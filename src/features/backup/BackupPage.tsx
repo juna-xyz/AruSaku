@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type FormEvent } from 'react'
 import { serializeBackup } from '../../backup/format'
 import { createSnapshot, deleteSnapshots, restoreSnapshot } from '../../backup/snapshots'
-import { db } from '../../db/db'
+import { db, newestFirst } from '../../db/db'
 import { readData } from '../../db/data'
 import { useSettings } from '../../db/hooks'
 import { setSettings } from '../../db/settings'
@@ -213,7 +213,7 @@ function CreateBackup() {
 
 function Snapshots() {
   const { snapshotLimit } = useSettings()
-  const snapshots = useLiveQuery(() => db.snapshots.orderBy('createdAt').reverse().toArray())
+  const snapshots = useLiveQuery(async () => newestFirst(await db.snapshots.toArray()))
 
   const restore = async (id: string) => {
     const ok = await confirm({
