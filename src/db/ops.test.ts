@@ -2,7 +2,7 @@ import Dexie from 'dexie'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { walletBalances } from '../domain/finance'
 import { goalSaved } from '../domain/planning'
-import { ArusDB, db, snapshotInUpgrade } from './db'
+import { ArusDB, db, newestFirst, snapshotInUpgrade } from './db'
 import {
   addGoalEntry,
   addTransaction,
@@ -308,6 +308,9 @@ describe('schema migration', () => {
   it('snapshots existing records before a later upgrade changes them', async () => {
     const current = new ArusDB(name)
     await current.transactions.add(record)
+    // Made earlier, while the clock was ahead.
+    const ahead = { id: 'old', seq: 7, createdAt: Date.now() + 86_400_000, reason: 'Otomatis' }
+    await current.snapshots.add({ ...ahead, size: 2, transactions: 0 })
     current.close()
 
     class NextDB extends ArusDB {
@@ -323,8 +326,10 @@ describe('schema migration', () => {
     }
     const next = new NextDB()
     expect((await next.transactions.get('keep'))!.note).toBe('migrated')
-    const [snapshot] = await next.snapshotData.toArray()
-    expect(JSON.parse(snapshot!.payload).transactions[0]).toMatchObject({ id: 'keep', note: '' })
+    const [newest] = newestFirst(await next.snapshots.toArray())
+    expect(newest!.reason).toBe('Sebelum migrasi database')
+    const copy = JSON.parse((await next.snapshotData.get(newest!.id))!.payload)
+    expect(copy.transactions[0]).toMatchObject({ id: 'keep', note: '' })
     next.close()
   })
 })

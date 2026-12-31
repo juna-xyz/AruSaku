@@ -74,9 +74,11 @@ async function maintain() {
     if (created) toast(`${created} transaksi berulang dicatat`)
   }
   const snapshot = async () => {
-    const data = await autoSnapshot()
+    // Taken before reading, so a record saved meanwhile counts as not copied yet.
+    const now = Date.now()
+    const data = await autoSnapshot(now)
     // Outside the WebView's storage, in case that is ever damaged.
-    if (NATIVE) await dailyCopy((backup) => native.keep({ data: backup }), data)
+    if (NATIVE) await dailyCopy((backup) => native.keep({ data: backup }), data, now)
   }
   // Copying every record can wait until the first screen has loaded.
   const pause = () => new Promise((resolve) => setTimeout(resolve, 3000))
@@ -212,6 +214,12 @@ export default function App() {
   const hasLock = !!settings?.lock
   const locked = hasLock && lock !== 'open'
   useAutoLock(hasLock && !locked, settings?.lockAfter ?? 1)
+  // Shown before there was a lock: one set in another tab then hides this tab at once, but as it is, so
+  // nothing being typed is lost. The tab that sets it stays open (see LockSettings).
+  const shown = !!settings && !hasLock
+  useEffect(() => {
+    if (shown) lockStore.set('locked')
+  }, [shown])
 
   useEffect(() => {
     // Another tab still holds the previous version open; the upgrade continues once it is closed.

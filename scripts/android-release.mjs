@@ -63,7 +63,7 @@ function inspect(file) {
   if (/application-debuggable/.test(badging)) fail('APK ini build debug')
   if (!badging.includes(`package: name='com.junaxyz.arusaku' `)) fail('ID aplikasi salah')
   if (!badging.includes(`versionName='${version}'`)) fail('versi tidak sama dengan package.json')
-  const permissions = [...badging.matchAll(/uses-permission: name='([^']+)'/g)].map((m) => m[1])
+  const permissions = [...badging.matchAll(/uses-permission(?:-sdk-23)?: name='([^']+)'/g)].map((m) => m[1])
   const extra = permissions.filter((p) => !PERMISSIONS.includes(p))
   if (extra.length) fail(`izin yang tidak diharapkan: ${extra.join(', ')}`)
   const certificate = /certificate SHA-256 digest: (\w+)/.exec(signature)[1]

@@ -5,7 +5,37 @@ Format mengikuti [Keep a Changelog](https://keepachangelog.com/id-ID/1.1.0/); ve
 
 ## [Belum dirilis]
 
-Sudah ada di versi web; aplikasi Android tidak berubah.
+Sudah ada di versi web. Di Android baru berlaku setelah APK berikutnya dirilis.
+
+### Integritas data
+
+- Snapshot sebelum impor, reset, dan pemulihan tidak lagi langsung terbuang ketika jam perangkat sedang atau
+  pernah salah. Urutannya kini mengikuti kapan ditulis, bukan tanggalnya.
+- Menggabungkan backup tidak lagi membuat jadwal mencatat ulang transaksi berulang yang sudah dihapus permanen,
+  dan suntingan tidak lagi ditimpa catatan dari perangkat yang jamnya jauh terlalu maju.
+- Tanggal berakhir jadwal yang baru diketik sebagian tidak lagi disimpan sebagai "tanpa akhir".
+- Android: salinan pemulihan tidak lagi hilang bila layar sambutan gagal menyimpannya, dan catatan yang disimpan
+  saat salinan dibuat ikut tersalin berikutnya.
+
+### Keamanan
+
+- Android: membuka AruSaku lewat layar perangkat lain (streaming aplikasi) tidak lagi mematikan kunci aplikasi.
+- PIN yang benar tidak lagi ditolak terus setelah jam perangkat dibetulkan. Percobaan dari beberapa tab
+  semuanya dihitung, juga di layar error, dan layar error selalu meminta PIN.
+- File impor tidak bisa lagi menyiapkan ribuan jadwal atau anggaran yang membuat semua halaman gagal dibuka
+  beberapa hari kemudian.
+- CSV: rumus setelah baris baru, tab, atau karakter tak terlihat di awal sel ikut dinetralkan.
+- Skrip kunci menolak mengganti kunci rilis yang sudah dipakai. Gradle 9.9.4.
+
+### Diperbaiki
+
+- Satu file yang sempat hilang saat deploy tidak lagi menghentikan semua pembaruan sesudahnya, dan tombol "Muat
+  ulang" juga bekerja pada kunjungan pertama.
+- Tagihan yang dicatat lebih awal tidak lagi mengacaukan rata-rata harian dan perbandingan dengan bulan lalu.
+- Ukuran huruf saldo yang disembunyikan tidak lagi menunjukkan banyaknya angka.
+- Mengaktifkan kunci di satu tab tidak lagi menghapus isian di tab lain, dan form anggaran yang terbuka lewat
+  tengah malam tetap menyimpan ke bulannya.
+- Pengingat backup tidak lagi muncul tepat setelah menghapus semua data.
 
 ### Diubah
 

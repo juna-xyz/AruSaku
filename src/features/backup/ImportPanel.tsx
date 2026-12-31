@@ -1,7 +1,7 @@
 import { CircleCheck } from 'lucide-react'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { MAX_FILE_BYTES, parseBackup, PasswordRequired } from '../../backup/format'
-import { applyImport, BACKLOG_LIMIT, previewImport, type ImportOptions } from '../../backup/restore'
+import { applyImport, previewImport, type ImportOptions } from '../../backup/restore'
 import { readData, type Data } from '../../db/data'
 import { setSettings } from '../../db/settings'
 import { formatDate } from '../../lib/date'
@@ -182,10 +182,10 @@ export function ImportPanel() {
               berulang, {loaded.preview.counts.templates} favorit. Total saldo{' '}
               <Money value={loaded.preview.balance} />.
             </p>
-            {loaded.preview.backlog > 0 && (
+            {(loaded.preview.paused || loaded.preview.backlog > 0) && (
               <p className="text-sm font-semibold text-amber">
-                {loaded.preview.backlog > BACKLOG_LIMIT
-                  ? 'Jadwal di file ini tertunda terlalu jauh, jadi diimpor dalam keadaan dijeda.'
+                {loaded.preview.paused
+                  ? 'Jadwal di file ini akan mencatat terlalu banyak transaksi, jadi diimpor dalam keadaan dijeda.'
                   : `Jadwal di file ini akan langsung mencatat hingga ${loaded.preview.backlog} transaksi yang sudah jatuh tempo.`}
               </p>
             )}

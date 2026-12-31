@@ -9,6 +9,9 @@ const FORMAT_VERSION = 1
 const SCHEMA_VERSION = 1
 export const MAX_FILE_BYTES = 100 * 1024 * 1024
 const MAX_RECORDS = 200_000
+/** For what is set up by hand, such as wallets and goals. The app lists all of them, so more would stall it. */
+const MAX_BY_HAND = 2_000
+const GROWING: string[] = ['transactions', 'goalEntries', 'budgets']
 
 class BackupError extends Error {}
 export class PasswordRequired extends BackupError {
@@ -70,7 +73,8 @@ export function validateData(raw: unknown): Data {
   for (const table of TABLES) {
     // Added in 1.1.0; older files do not have it.
     const rows = source[table] ?? (table === 'templates' ? [] : undefined)
-    if (!Array.isArray(rows) || rows.length > MAX_RECORDS) throw new BackupError(`Bagian ${table} rusak`)
+    const most = GROWING.includes(table) ? MAX_RECORDS : MAX_BY_HAND
+    if (!Array.isArray(rows) || rows.length > most) throw new BackupError(`Bagian ${table} rusak`)
     const ids = new Set<string>()
     data[table] = rows.map((row, index) => {
       try {
@@ -88,13 +92,13 @@ export function validateData(raw: unknown): Data {
 }
 
 // Far beyond any real ledger, and low enough that every sum the app makes stays exact.
-const MAX_TOTAL = Number.MAX_SAFE_INTEGER / 4
+export const MAX_TOTAL = Number.MAX_SAFE_INTEGER / 4
 
 /** Rules that span records; also applied to the result of a merge. */
 export function checkConsistency(data: Data) {
   let total = 0
   for (const w of data.wallets) total += Math.abs(w.openingBalance)
-  for (const r of [...data.transactions, ...data.goalEntries]) total += Math.abs(r.amount)
+  for (const r of [...data.transactions, ...data.goalEntries, ...data.budgets]) total += Math.abs(r.amount)
   if (total > MAX_TOTAL) throw new BackupError('Jumlah uang di file melebihi batas yang bisa dihitung')
   const keys = data.transactions.flatMap((t) => t.occurrenceKey ?? [])
   if (new Set(keys).size !== keys.length) throw new BackupError('Ada transaksi berulang yang tercatat ganda')

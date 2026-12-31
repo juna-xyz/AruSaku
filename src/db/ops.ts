@@ -23,7 +23,8 @@ function mutate<T>(work: () => Promise<T>): Promise<T> {
     const result = await work()
     const now = Date.now()
     await db.settings.put({ key: 'lastChangeAt', value: now })
-    if (!(await db.settings.get('dataSince'))) await db.settings.put({ key: 'dataSince', value: now })
+    // Zero after everything was erased.
+    if (!(await db.settings.get('dataSince'))?.value) await db.settings.put({ key: 'dataSince', value: now })
     return result
   })
 }

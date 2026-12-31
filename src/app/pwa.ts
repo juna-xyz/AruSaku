@@ -24,6 +24,8 @@ export function setupPwa() {
       updateStore.set(() => {
         accepted = true
         void update(true)
+        // A page that loaded without a service worker gets no word that the new one has taken over.
+        if (!navigator.serviceWorker.controller) location.reload()
       }),
     onNeedReload: () => (accepted ? location.reload() : updateStore.set(() => location.reload())),
     // Never cover a dialog (e.g. onboarding) or the answer to something the user just did.

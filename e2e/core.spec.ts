@@ -151,11 +151,53 @@ test('budgets warn, goals earmark, and recurring entries are not duplicated', as
   await expect(page.getByRole('button', { name: /10\.000/ })).toHaveCount(3)
 })
 
+test('a bill entered ahead of time does not distort the figures so far', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-03-05T10:00:00+07:00'))
+  await open(page)
+  const spend = async (amount: string, date: string) => {
+    await page.getByRole('button', { name: 'Tambah', exact: true }).click()
+    await form(page).getByLabel('Nominal', { exact: true }).fill(amount)
+    await form(page).getByLabel('Tanggal').fill(date)
+    await form(page)
+      .getByRole('button', { name: /simpan/i })
+      .click()
+    await expect(form(page)).toBeHidden()
+  }
+  await spend('100000', '2026-02-03')
+  await spend('100000', '2026-03-03')
+  await spend('3000000', '2026-03-31')
+  const spent = balance(page).locator('dl > div').filter({ hasText: 'Pengeluaran' })
+  await expect(spent).toContainText('Rp 3.100.000')
+  await expect(spent).toContainText('tetap')
+  await page.goto('/laporan')
+  const row = (name: string) => page.locator('dl.rows > div').filter({ hasText: name }).first()
+  await expect(row('Pengeluaran')).toContainText('tetap')
+  await expect(row('Rata-rata pengeluaran harian')).toContainText('Rp 20.000')
+})
+
+test('a budget goes to the month its form was opened for', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-30T23:58:30+07:00') })
+  await open(page, '/anggaran')
+  await page.getByRole('button', { name: /^Semua pengeluaran/ }).click()
+  await page.getByLabel('Batas per bulan', { exact: true }).fill('2000000')
+  await page.clock.runFor('03:00')
+  await expect(page.getByText('1 Des 2026 – 31 Des 2026')).toBeAttached()
+  await page.getByRole('button', { name: 'Simpan' }).click()
+  await page.getByRole('button', { name: 'Periode sebelumnya' }).click()
+  await expect(page.getByRole('button', { name: /^Semua pengeluaran/ })).toContainText('2.000.000')
+})
+
 test('hide balance, theme and routing survive a reload', async ({ page }) => {
   await open(page)
   await addTransaction(page, { amount: '12345', category: 'Makanan' })
   await page.getByRole('button', { name: 'Sembunyikan saldo' }).click()
   await expect(balance(page)).not.toContainText('12.345')
+  // Nor does the size of the hidden balance follow the number of digits.
+  const hidden = balance(page).locator('p').first()
+  const style = (await hidden.getAttribute('style'))!
+  await addTransaction(page, { amount: '999999999999', type: 'Pemasukan' })
+  await page.reload()
+  await expect(hidden).toHaveAttribute('style', style)
   await page.goto('/pengaturan')
   await page.getByText('Gelap', { exact: true }).click()
   // Applied only after the preference is committed.

@@ -32,10 +32,10 @@ Kunci bersifat opsional. Tujuannya mencegah orang yang memegang perangkatmu sebe
 
 - **Android:** memakai sidik jari, wajah, atau kunci layar ponsel lewat BiometricPrompt. AruSaku tidak pernah
   melihat atau menyimpannya. Bila kunci layar ponsel dihapus, kunci AruSaku ikut dimatikan
-  dengan pemberitahuan.
+  dengan pemberitahuan. Di layar perangkat lain (streaming aplikasi) AruSaku tidak bisa dibuka selama terkunci.
 - **Web:** PIN 6–12 angka. PIN tidak disimpan; yang disimpan hanya penanda terenkripsi (PBKDF2-SHA-256 600.000
   iterasi, AES-256-GCM) untuk memeriksa PIN. Lima kali salah menimbulkan jeda 30 detik yang terus berlipat
-  sampai satu jam.
+  sampai satu jam. Hitungan itu ada di database, jadi tidak berlaku di layar error saat database tidak bisa dibuka.
 - **Batas versi web:** siapa pun yang bisa membuka alat pengembang, folder profil browser, atau mengubah jam
   perangkat dapat melewati kunci. PIN angka juga bisa ditebak dari salinan penyimpanan. Untuk perlindungan
   sungguhan, kunci perangkat dan akun sistem operasinya.

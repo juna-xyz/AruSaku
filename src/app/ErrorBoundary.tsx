@@ -1,9 +1,10 @@
 import { Component, type ReactNode } from 'react'
 import { decryptEnvelope, type Envelope } from '../backup/crypto'
 import { saveFile } from '../export/files'
-import { lockStore } from '../features/lock/lock'
+import { checkPin } from '../features/lock/pin'
 import { todayISO } from '../lib/date'
 import { native } from '../native/bridge'
+import { errorMessage } from '../ui/feedback'
 
 interface State {
   error: Error | null
@@ -18,13 +19,20 @@ const advice = (error: Error) =>
 
 /** Saving everything to a file must not be a way around the lock. */
 async function unlock(lock: 'device' | Envelope) {
-  if (lockStore.get() === 'open') return true
   if (lock === 'device') return (await native.authenticate()).result !== 'cancelled'
   const pin = prompt('Masukkan PIN AruSaku')
   if (!pin) return false
-  return decryptEnvelope(lock, pin).then(
+  return checkPin(pin, lock).then(
     () => true,
-    () => false,
+    (error: Error) => {
+      // Our own answer: a wrong PIN, or how long to wait.
+      if (error.name === 'Error') throw error
+      // Attempts are counted in the database, which may be the very thing that cannot be opened.
+      return decryptEnvelope(lock, pin).then(
+        () => true,
+        () => false,
+      )
+    },
   )
 }
 
@@ -44,8 +52,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       const file = new Blob([backup], { type: 'application/json' })
       const saved = await saveFile(file, `arusaku-backup-${todayISO()}-darurat.json`)
       this.setState({ rescue: saved ? 'File backup dibuat. Simpan di tempat aman.' : '' })
-    } catch {
-      this.setState({ rescue: 'Data tidak bisa dibaca dari sini. Muat ulang, lalu coba lagi.' })
+    } catch (error) {
+      this.setState({ rescue: errorMessage(error) })
     }
   }
 

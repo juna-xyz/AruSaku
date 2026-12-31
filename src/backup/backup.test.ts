@@ -1,20 +1,24 @@
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { db } from '../db/db'
-import { readData } from '../db/data'
+import { db, newestFirst } from '../db/db'
+import { readData, type Data } from '../db/data'
 import {
   addTransaction,
+  deleteTransaction,
+  destroyTransactions,
   runRecurring,
   saveGoal,
   saveWallet,
   setWalletArchived,
+  updateTransaction,
   type TxInput,
 } from '../db/ops'
 import { getSettings, setSettings } from '../db/settings'
 import { walletBalances } from '../domain/finance'
+import { addDays, todayISO } from '../lib/date'
 import { parseBackup, PasswordRequired, serializeBackup } from './format'
 import { rescueBackup } from './rescue'
-import { applyImport, previewImport } from './restore'
+import { applyImport, previewImport, resetAll } from './restore'
 import { autoSnapshot, createSnapshot, restoreSnapshot, dailyCopy, storeSnapshot } from './snapshots'
 import { backupStatus, shouldRemind } from './status'
 
@@ -113,6 +117,33 @@ describe('restore', () => {
     expect((await db.transactions.get('t1'))!.amount).toBe(99)
   })
 
+  it('keeps an edit when the file it once came from is merged again, although its clock was ahead', async () => {
+    const data = await seeded()
+    const file = structuredClone(data)
+    file.transactions[0] = { ...file.transactions[0]!, amount: 99, updatedAt: Date.now() + 365 * 86_400_000 }
+    await applyImport(file, replace)
+    await updateTransaction('t1', expense({ amount: 75_000 }))
+    await applyImport(file, merge)
+    expect((await db.transactions.get('t1'))!.amount).toBe(75_000)
+  })
+
+  it('takes the last change from a device whose clock is a little ahead', async () => {
+    const id = await addTransaction(expense())
+    const data = await readData()
+    const minute = Date.now() + 60_000
+    const file = {
+      ...data,
+      transactions: data.transactions.map((t) => ({
+        ...t,
+        amount: 99_000,
+        deletedAt: minute,
+        updatedAt: minute,
+      })),
+    }
+    await applyImport(file, merge)
+    expect(await db.transactions.get(id)).toMatchObject({ amount: 99_000, deletedAt: minute })
+  })
+
   it('rolls everything back when writing fails, keeping a snapshot', async () => {
     const data = await seeded()
     const fail = () => {
@@ -157,14 +188,37 @@ describe('hostile files', () => {
       amount: 999_999_999_999,
     }))
     await expect(parsed({ ...data, transactions: huge })).rejects.toThrow('batas')
+    const budgets = Array.from({ length: 2300 }, (_, i) => {
+      const periodKey = `${2000 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`
+      return { ...budget, id: `cat-makanan:${periodKey}`, periodKey, amount: 999_999_999_999 }
+    })
+    await expect(parsed({ ...data, budgets })).rejects.toThrow('batas')
+    // More goals than anyone sets up by hand, all of which the app would list.
+    const goals = Array.from({ length: 2001 }, (_, i) => ({ ...data.goals[0]!, id: `g${i}` }))
+    await expect(parsed({ ...data, goals })).rejects.toThrow('Bagian goals')
   })
 
-  it('pauses schedules whose backlog would flood the ledger, and counts it in the preview', async () => {
+  it('pauses schedules that would flood the ledger, now or once they start', async () => {
     const data = await seeded()
-    const flood = { ...data, recurring: [daily('1990-01-01')] }
-    expect(previewImport(data, flood).backlog).toBeGreaterThan(5000)
-    await applyImport(flood, replace)
-    expect((await db.recurring.get('evil'))!.active).toBe(false)
+    const soon = addDays(todayISO(), 3)
+    const many = (count: number, start: string, amount = 1) =>
+      Array.from({ length: count }, (_, i) => ({ ...daily(start), id: `r${i}`, amount }))
+    const paused = async (recurring: Data['recurring']) => {
+      const file = { ...data, recurring }
+      const announced = previewImport(data, file).paused
+      await applyImport(file, replace)
+      expect((await db.recurring.toArray()).every((r) => r.active !== announced)).toBe(true)
+      return announced
+    }
+    expect(await paused([daily('1990-01-01')])).toBe(true)
+    expect(await paused(many(200, soon))).toBe(true)
+    // Few entries, but more money than can be added up.
+    expect(await paused(many(7, soon, 999_999_999_999))).toBe(true)
+    expect(await paused(many(1, '2020-01-01', 999_999_999_999))).toBe(true)
+    // A year of catching up on ten daily habits is still ordinary use.
+    const lastYear = many(10, addDays(todayISO(), -365), 50_000)
+    expect(previewImport(data, { ...data, recurring: lastYear }).backlog).toBe(3660)
+    expect(await paused(lastYear)).toBe(false)
   })
 
   it('cannot shrink the number of snapshots kept on this device', async () => {
@@ -274,6 +328,28 @@ describe('snapshots and status', () => {
     expect(written).toBe(1)
   })
 
+  it('keeps the last copies written, whatever the clock said at the time', async () => {
+    const data = await seeded()
+    const now = Date.now()
+    const year = 365 * 86_400_000
+    const write = async (dates: number[], reason: string) => {
+      for (const at of dates) await storeSnapshot(data, reason, at)
+    }
+    const kept = async () => newestFirst(await db.snapshots.toArray()).map((s) => s.reason)
+    // Made by 1.1.1 while the clock was a year ahead: these used to push out every later copy.
+    await write(
+      [1, 2, 3, 4, 5].map((n) => now + year + n),
+      'ahead',
+    )
+    await db.snapshots.toCollection().modify((s) => void delete s.seq)
+    await write([now], 'right')
+    expect(await kept()).toEqual(['right', 'ahead', 'ahead', 'ahead', 'ahead'])
+    // Reset to 2000 by an empty battery, and then set right.
+    await write([now - 26 * year, now - 26 * year + 1], 'behind')
+    await write([now + 1, now + 2], 'right again')
+    expect(await kept()).toEqual(['right again', 'right again', 'behind', 'behind', 'right'])
+  })
+
   it('keeps a daily copy elsewhere, also when snapshots are made by hand', async () => {
     await seeded()
     await createSnapshot('Manual')
@@ -286,6 +362,14 @@ describe('snapshots and status', () => {
 
     await storeSnapshot(await parseBackup(written[0]!), 'Salinan pemulihan')
     expect((await db.snapshots.toArray()).map((s) => s.reason)).toContain('Salinan pemulihan')
+  })
+
+  it('does not call the first record after a reset a week old', async () => {
+    await seeded()
+    await resetAll(false)
+    await addTransaction(expense())
+    expect(shouldRemind(await getSettings())).toBe(false)
+    expect(shouldRemind(await getSettings(), Date.now() + 8 * 86_400_000)).toBe(true)
   })
 
   it('reports backup freshness and reminds weekly only with unsaved changes', () => {
@@ -317,6 +401,34 @@ describe('merging two devices', () => {
     const before = (await readData()).transactions.length
     await applyImport(phone, { ...merge, skipLookalikes: false })
     expect((await readData()).transactions).toHaveLength(before + phone.transactions.length)
+  })
+
+  it('does not bring back an occurrence that was deleted for good', async () => {
+    await addTransaction(expense({ date: '2026-01-10' }), monthly)
+    const january = await readData()
+    await runRecurring('2026-04-15')
+    const skipped = `${january.recurring[0]!.id}:2026-03-10`
+    await deleteTransaction(skipped)
+    await destroyTransactions([skipped])
+    const april = await readData()
+    // An old file into the current data, and the current file into a device left behind.
+    for (const [device, file, conflict] of [
+      [april, january, 'file'],
+      [january, april, 'newer'],
+      [january, april, 'local'],
+    ] as const) {
+      await applyImport(device, replace)
+      await applyImport(file, { ...merge, conflict })
+      await runRecurring('2026-05-15')
+      const dates = (await db.transactions.orderBy('date').toArray()).map((t) => t.date)
+      expect(dates, conflict).toEqual(['2026-01-10', '2026-02-10', '2026-04-10', '2026-05-10'])
+    }
+    // The position belongs to one rhythm: in yearly steps, that of a daily schedule would pass the year 2200.
+    const [rule] = january.recurring
+    const edited = (changes: object) => ({ ...january, recurring: [{ ...rule!, ...changes }] })
+    await applyImport(edited({ frequency: 'daily', nextIndex: 400 }), replace)
+    await applyImport(edited({ frequency: 'yearly' }), { ...merge, conflict: 'file' })
+    await expect(parseBackup(await serializeBackup(await readData()))).resolves.toBeDefined()
   })
 
   it('never leaves every wallet or category kind archived', async () => {

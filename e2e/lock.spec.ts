@@ -121,6 +121,52 @@ test('a dialog that opens behind the lock does not take its place', async ({ pag
   await expect(lock).toBeHidden()
 })
 
+test('a lock set in another tab hides this one at once and keeps what is being typed', async ({
+  page,
+  context,
+}) => {
+  await open(page)
+  const other = await context.newPage()
+  await other.goto('/tambah')
+  const amount = other.getByLabel('Nominal', { exact: true })
+  await amount.fill('48500')
+  // Browsers slow down a tab in the background.
+  await page.bringToFront()
+  await turnOn(page)
+  await expect(lockScreen(page)).toBeHidden()
+  const lock = lockScreen(other)
+  await expect(lock).toBeVisible()
+  await expect(amount).toBeHidden()
+  await other.bringToFront()
+  await lock.getByLabel('PIN').fill(PIN)
+  await lock.getByRole('button', { name: 'Buka kunci' }).click()
+  await expect(lock).toBeHidden()
+  await expect(amount).toHaveValue('48.500')
+})
+
+test('the error screen hands over the records only for the right PIN', async ({ page: first, context }) => {
+  await open(first)
+  await addTransaction(first, { amount: '52000', category: 'Makanan', note: 'rahasia' })
+  await turnOn(first)
+  await first.close()
+  // A page of its own, because the failure is also reported in the console.
+  const page = await context.newPage()
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open
+    IDBFactory.prototype.open = function (name, version) {
+      if (version) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+      return open.call(this, name)
+    }
+  })
+  await page.goto('/')
+  const save = page.getByRole('button', { name: 'Selamatkan data ke file' })
+  page.once('dialog', (dialog) => dialog.accept('999999'))
+  await save.click()
+  await expect(page.getByText('Kunci tidak terbuka')).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept(PIN))
+  await Promise.all([page.waitForEvent('download'), save.click()])
+})
+
 test('turning the lock off needs the PIN', async ({ page }) => {
   await open(page)
   await turnOn(page)

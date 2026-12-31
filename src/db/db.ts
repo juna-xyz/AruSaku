@@ -19,11 +19,17 @@ export interface Setting {
 
 export interface Snapshot {
   id: string
+  /** Order of writing. Missing on copies from 1.1.1 and before, which count as the oldest. */
+  seq?: number
   createdAt: number
   reason: string
   size: number
   transactions: number
 }
+
+/** By the order of writing, because the clock may have been wrong when some of them were made. */
+export const newestFirst = (snapshots: Snapshot[]) =>
+  snapshots.sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0) || b.createdAt - a.createdAt)
 
 /** Kept apart from its description, so listing snapshots does not load megabytes of text. */
 export interface SnapshotData {
@@ -91,8 +97,10 @@ export async function snapshotInUpgrade(tx: DexieTransaction) {
   for (const table of TABLES) data[table] = await tx.table(table).toArray()
   const payload = JSON.stringify({ ...data, settings: {} })
   const id = crypto.randomUUID()
+  const [latest] = newestFirst(await tx.table('snapshots').toArray())
   await tx.table('snapshots').add({
     id,
+    seq: (latest?.seq ?? 0) + 1,
     createdAt: Date.now(),
     reason: 'Sebelum migrasi database',
     size: payload.length,
