@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react'
 import { decryptEnvelope, type Envelope } from '../backup/crypto'
 import { saveFile } from '../export/files'
-import { lockStore } from '../features/lock/lock'
+import { checkPin } from '../features/lock/pin'
 import { todayISO } from '../lib/date'
 import { native } from '../native/bridge'
 
@@ -18,13 +18,18 @@ const advice = (error: Error) =>
 
 /** Saving everything to a file must not be a way around the lock. */
 async function unlock(lock: 'device' | Envelope) {
-  if (lockStore.get() === 'open') return true
   if (lock === 'device') return (await native.authenticate()).result !== 'cancelled'
   const pin = prompt('Masukkan PIN AruSaku')
   if (!pin) return false
-  return decryptEnvelope(lock, pin).then(
+  return checkPin(pin, lock).then(
     () => true,
-    () => false,
+    // Attempts are counted in the database, which may be the very thing that cannot be opened.
+    (error: Error) =>
+      error.name !== 'Error' &&
+      decryptEnvelope(lock, pin).then(
+        () => true,
+        () => false,
+      ),
   )
 }
 
