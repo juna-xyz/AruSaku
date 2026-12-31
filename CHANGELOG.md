@@ -11,8 +11,8 @@ Sudah ada di versi web. Di Android baru berlaku setelah APK berikutnya dirilis.
 
 - Snapshot sebelum impor, reset, dan pemulihan tidak lagi langsung terbuang ketika jam perangkat sedang atau
   pernah salah. Urutannya kini mengikuti kapan ditulis, bukan tanggalnya.
-- Menggabungkan backup tidak lagi memunculkan kembali transaksi berulang yang sudah dihapus permanen, dan
-  suntingan tidak lagi ditimpa catatan dari perangkat yang jamnya terlalu maju.
+- Menggabungkan backup tidak lagi membuat jadwal mencatat ulang transaksi berulang yang sudah dihapus permanen,
+  dan suntingan tidak lagi ditimpa catatan dari perangkat yang jamnya jauh terlalu maju.
 - Tanggal berakhir jadwal yang baru diketik sebagian tidak lagi disimpan sebagai "tanpa akhir".
 - Android: salinan pemulihan tidak lagi hilang bila layar sambutan gagal menyimpannya, dan catatan yang disimpan
   saat salinan dibuat ikut tersalin berikutnya.
