@@ -176,6 +176,9 @@ describe('hostile files', () => {
       return { ...budget, id: `cat-makanan:${periodKey}`, periodKey, amount: 999_999_999_999 }
     })
     await expect(parsed({ ...data, budgets })).rejects.toThrow('batas')
+    // More goals than anyone sets up by hand, all of which the app would list.
+    const goals = Array.from({ length: 2001 }, (_, i) => ({ ...data.goals[0]!, id: `g${i}` }))
+    await expect(parsed({ ...data, goals })).rejects.toThrow('Bagian goals')
   })
 
   it('pauses schedules that would flood the ledger, now or once they start', async () => {
