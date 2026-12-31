@@ -406,6 +406,12 @@ describe('merging two devices', () => {
       const dates = (await db.transactions.orderBy('date').toArray()).map((t) => t.date)
       expect(dates, conflict).toEqual(['2026-01-10', '2026-02-10', '2026-04-10', '2026-05-10'])
     }
+    // The position belongs to one rhythm: in yearly steps, that of a daily schedule would pass the year 2200.
+    const [rule] = january.recurring
+    const edited = (changes: object) => ({ ...january, recurring: [{ ...rule!, ...changes }] })
+    await applyImport(edited({ frequency: 'daily', nextIndex: 400 }), replace)
+    await applyImport(edited({ frequency: 'yearly' }), { ...merge, conflict: 'file' })
+    await expect(parseBackup(await serializeBackup(await readData()))).resolves.toBeDefined()
   })
 
   it('never leaves every wallet or category kind archived', async () => {

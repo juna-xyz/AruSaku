@@ -7,7 +7,7 @@ import { todayISO } from '../lib/date'
 import { sum } from '../lib/money'
 import { walletBalances } from '../domain/finance'
 import { countDue, dueOccurrences } from '../domain/planning'
-import type { Frequency, Transaction } from '../domain/types'
+import type { Frequency, Recurring, Transaction } from '../domain/types'
 import { TABLES } from '../domain/validate'
 import { checkConsistency, MAX_TOTAL } from './format'
 import { createSnapshot, past } from './snapshots'
@@ -161,10 +161,11 @@ function mergeData(current: Data, incoming: Data, options: ImportOptions): Data 
     result[table] = [...merged.values()] as never
   }
   // What either side has handled stays handled, or an occurrence deleted for good would be recorded again.
-  const handled = new Map(current.recurring.map((r) => [r.id, r.nextIndex]))
-  for (const { id, nextIndex } of incoming.recurring)
-    handled.set(id, Math.max(nextIndex, handled.get(id) ?? 0))
-  result.recurring = result.recurring.map((r) => ({ ...r, nextIndex: handled.get(r.id)! }))
+  const schedule = (r: Recurring) => `${r.frequency}:${r.startDate}:${r.id}`
+  const handled = new Map<string, number>()
+  for (const r of [...current.recurring, ...incoming.recurring])
+    handled.set(schedule(r), Math.max(r.nextIndex, handled.get(schedule(r)) ?? 0))
+  result.recurring = result.recurring.map((r) => ({ ...r, nextIndex: handled.get(schedule(r))! }))
   return keepUsable(result)
 }
 
