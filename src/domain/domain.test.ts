@@ -78,6 +78,12 @@ describe('untrusted input', () => {
     expect(escapeCell('x,-1+1')).toBe("x,'-1+1")
     expect(escapeCell('Rp5.000,- saja')).toBe('Rp5.000,- saja')
     expect(escapeCell(-5000)).toBe('-5000')
+    // Checked with LibreOffice, which drops the invisible ones and then evaluates the rest.
+    expect(escapeCell('\r=1+1')).toBe('"\r\'=1+1"')
+    expect(escapeCell('\0=1+1')).toBe("'=1+1")
+    expect(escapeCell(' =1+1')).toBe(" '=1+1")
+    expect(escapeCell('\uff1d1+1')).toBe("'\uff1d1+1")
+    expect(escapeCell('\tkopi')).toBe('\tkopi')
   })
 
   it('rejects dates far outside the supported range', () => {
