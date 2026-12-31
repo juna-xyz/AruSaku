@@ -4,6 +4,7 @@ import { saveFile } from '../export/files'
 import { checkPin } from '../features/lock/pin'
 import { todayISO } from '../lib/date'
 import { native } from '../native/bridge'
+import { errorMessage } from '../ui/feedback'
 
 interface State {
   error: Error | null
@@ -23,13 +24,15 @@ async function unlock(lock: 'device' | Envelope) {
   if (!pin) return false
   return checkPin(pin, lock).then(
     () => true,
-    // Attempts are counted in the database, which may be the very thing that cannot be opened.
-    (error: Error) =>
-      error.name !== 'Error' &&
-      decryptEnvelope(lock, pin).then(
+    (error: Error) => {
+      // Our own answer: a wrong PIN, or how long to wait.
+      if (error.name === 'Error') throw error
+      // Attempts are counted in the database, which may be the very thing that cannot be opened.
+      return decryptEnvelope(lock, pin).then(
         () => true,
         () => false,
-      ),
+      )
+    },
   )
 }
 
@@ -49,8 +52,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
       const file = new Blob([backup], { type: 'application/json' })
       const saved = await saveFile(file, `arusaku-backup-${todayISO()}-darurat.json`)
       this.setState({ rescue: saved ? 'File backup dibuat. Simpan di tempat aman.' : '' })
-    } catch {
-      this.setState({ rescue: 'Data tidak bisa dibaca dari sini. Muat ulang, lalu coba lagi.' })
+    } catch (error) {
+      this.setState({ rescue: errorMessage(error) })
     }
   }
 
