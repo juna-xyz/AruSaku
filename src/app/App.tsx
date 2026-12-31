@@ -74,9 +74,11 @@ async function maintain() {
     if (created) toast(`${created} transaksi berulang dicatat`)
   }
   const snapshot = async () => {
-    const data = await autoSnapshot()
+    // Taken before reading, so a record saved meanwhile counts as not copied yet.
+    const now = Date.now()
+    const data = await autoSnapshot(now)
     // Outside the WebView's storage, in case that is ever damaged.
-    if (NATIVE) await dailyCopy((backup) => native.keep({ data: backup }), data)
+    if (NATIVE) await dailyCopy((backup) => native.keep({ data: backup }), data, now)
   }
   // Copying every record can wait until the first screen has loaded.
   const pause = () => new Promise((resolve) => setTimeout(resolve, 3000))

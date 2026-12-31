@@ -84,7 +84,12 @@ function AndroidWelcome() {
   /** Starting without the copy must not lose it: the next daily copy takes its place. */
   const leave = async (next?: string) => {
     const data = await copy
-    if (data) await attempt(async () => storeSnapshot(await parseBackup(data), 'Salinan pemulihan'))
+    if (data) {
+      const backup = parseBackup(data)
+      const readable = await attempt(() => backup)
+      // Not stored means staying: the next daily copy would replace the only one left.
+      if (readable && !(await attempt(async () => storeSnapshot(await backup, 'Salinan pemulihan')))) return
+    }
     await acknowledge(next)
   }
 
