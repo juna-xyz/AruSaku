@@ -140,6 +140,11 @@ function mergeData(current: Data, incoming: Data, options: ImportOptions): Data 
     }
     result[table] = [...merged.values()] as never
   }
+  // What either side has handled stays handled, or an occurrence deleted for good would be recorded again.
+  const handled = new Map(current.recurring.map((r) => [r.id, r.nextIndex]))
+  for (const { id, nextIndex } of incoming.recurring)
+    handled.set(id, Math.max(nextIndex, handled.get(id) ?? 0))
+  result.recurring = result.recurring.map((r) => ({ ...r, nextIndex: handled.get(r.id)! }))
   return keepUsable(result)
 }
 

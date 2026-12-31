@@ -4,6 +4,8 @@ import { db } from '../db/db'
 import { readData } from '../db/data'
 import {
   addTransaction,
+  deleteTransaction,
+  destroyTransactions,
   runRecurring,
   saveGoal,
   saveWallet,
@@ -336,6 +338,28 @@ describe('merging two devices', () => {
     const before = (await readData()).transactions.length
     await applyImport(phone, { ...merge, skipLookalikes: false })
     expect((await readData()).transactions).toHaveLength(before + phone.transactions.length)
+  })
+
+  it('does not bring back an occurrence that was deleted for good', async () => {
+    await addTransaction(expense({ date: '2026-01-10' }), monthly)
+    const january = await readData()
+    await runRecurring('2026-04-15')
+    const skipped = `${january.recurring[0]!.id}:2026-03-10`
+    await deleteTransaction(skipped)
+    await destroyTransactions([skipped])
+    const april = await readData()
+    // An old file into the current data, and the current file into a device left behind.
+    for (const [device, file, conflict] of [
+      [april, january, 'file'],
+      [january, april, 'newer'],
+      [january, april, 'local'],
+    ] as const) {
+      await applyImport(device, replace)
+      await applyImport(file, { ...merge, conflict })
+      await runRecurring('2026-05-15')
+      const dates = (await db.transactions.orderBy('date').toArray()).map((t) => t.date)
+      expect(dates, conflict).toEqual(['2026-01-10', '2026-02-10', '2026-04-10', '2026-05-10'])
+    }
   })
 
   it('never leaves every wallet or category kind archived', async () => {
